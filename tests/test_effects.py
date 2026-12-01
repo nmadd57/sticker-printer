@@ -31,6 +31,15 @@ assert.strictEqual(fx.removeBackground(cut, 30), 300);
 assert.deepStrictEqual(
   [alpha(cut, 0, 0), alpha(cut, 6, 6), alpha(cut, 10, 10)], [0, 255, 255]);
 
+// Outlines become strokes that follow them.
+const edge = (horizontal) => {
+  const data = new Uint8ClampedArray(12 * 12 * 4).fill(255);
+  for (let y = 0; y < 12; y++) for (let x = 0; x < 12; x++)
+    if ((horizontal ? y : x) < 6) data.set([0, 0, 0, 255], (y * 12 + x) * 4);
+  return fx.asciiGrid({ data, width: 12, height: 12 }, 12, 12)[0];
+};
+assert.deepStrictEqual([edge(false), edge(true)], ['|', '-']);
+
 for (const name of ['threshold', 'dither', 'halftone', 'lines', 'sketch',
                     'pixelate', 'invert']) {
   const img = make();
@@ -40,6 +49,10 @@ for (const name of ['threshold', 'dither', 'halftone', 'lines', 'sketch',
   for (let i = 4; i < img.data.length; i += 4)
     assert.ok([0, 255].includes(img.data[i]), name + ' is black and white');
 }
+const faint = { data: new Uint8ClampedArray([100,100,100,255, 150,150,150,255]), width: 2, height: 1 };
+fx.autoLevels(faint);
+assert.deepStrictEqual([faint.data[0], faint.data[4]], [0, 255]);
+
 const grid = fx.asciiGrid(make(), 5, 5);
 assert.strictEqual(grid.length, 4);
 assert.strictEqual(grid[0], '    ');

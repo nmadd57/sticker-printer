@@ -117,19 +117,23 @@ export function sketch(img, level = 90) {
   }
 }
 
-const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+// Darkness of each shade in a 2 x 2 pattern: the dots that print, in order.
+const ORDER = [0, 2, 3, 1];
+const SHADES = [4, 2, 1, 0]; // black, dark, light, white
 
-// Big square pixels, shaded with an ordered pattern.
+// Big square pixels in four shades. Each block is filled with a fine pattern,
+// so shapes turn blocky while their tones survive.
 export function pixelate(img, cell = 6) {
   const { width, height } = img;
+  autoLevels(img);
   const grey = greyMap(img);
   for (let top = 0; top < height; top += cell) {
     for (let left = 0; left < width; left += cell) {
       const value = average(grey, width, height, left, top, cell, cell);
-      const limit = ((BAYER[((top / cell) % 4) * 4 + ((left / cell) % 4)] + 0.5) / 16) * 255;
+      const dots = SHADES[Math.min(3, Math.floor(value / 64))];
       for (let y = top; y < Math.min(height, top + cell); y++) {
         for (let x = left; x < Math.min(width, left + cell); x++) {
-          put(img, y * width + x, value < limit ? 0 : 255);
+          put(img, y * width + x, ORDER[(y % 2) * 2 + (x % 2)] < dots ? 0 : 255);
         }
       }
     }
@@ -142,17 +146,57 @@ export function invert(img) {
   }
 }
 
-const RAMP = "@%#*+=-:. "; // darkest first
+// Spread the greys over the full range, ignoring the extreme 2 percent.
+export function autoLevels(img) {
+  const grey = greyMap(img);
+  const sorted = grey.filter((_, i) => opaque(img.data, i)).sort();
+  if (!sorted.length) return;
+  const low = sorted[Math.floor(sorted.length * 0.02)];
+  const high = sorted[Math.ceil((sorted.length - 1) * 0.98)];
+  if (high - low < 8) return; // a flat picture has nothing to spread
+  for (let i = 0; i < grey.length; i++) {
+    put(img, i, Math.max(0, Math.min(255, ((grey[i] - low) * 255) / (high - low))));
+  }
+}
 
-// One string per row of cells, picking a character by darkness.
+// Darkest first. A few clearly different weights read better than many.
+const RAMP = "@#*+-. ";
+const EDGE = 55; // average gradient that counts as an outline
+
+// One string per row of cells. A cell that is crossed by a clear outline gets
+// a stroke pointing along it; other cells get a character by darkness.
 export function asciiGrid(img, cellWidth, cellHeight, ramp = RAMP) {
   const { width, height } = img;
   const grey = greyMap(img);
+  const at = (x, y) =>
+    grey[Math.max(0, Math.min(height - 1, y)) * width + Math.max(0, Math.min(width - 1, x))];
   const rows = [];
-  for (let y = 0; y < height; y += cellHeight) {
+  for (let top = 0; top < height; top += cellHeight) {
     let row = "";
-    for (let x = 0; x < width; x += cellWidth) {
-      const value = average(grey, width, height, x, y, cellWidth, cellHeight);
+    for (let left = 0; left < width; left += cellWidth) {
+      let xx = 0, yy = 0, xy = 0, count = 0, darkest = 255, lightest = 0;
+      for (let y = top; y < Math.min(height, top + cellHeight); y++) {
+        for (let x = left; x < Math.min(width, left + cellWidth); x++) {
+          const gx = (at(x + 1, y) - at(x - 1, y)) / 2;
+          const gy = (at(x, y + 1) - at(x, y - 1)) / 2;
+          xx += gx * gx;
+          yy += gy * gy;
+          xy += gx * gy;
+          count++;
+          darkest = Math.min(darkest, grey[y * width + x]);
+          lightest = Math.max(lightest, grey[y * width + x]);
+        }
+      }
+      // How strong the gradient is, and how much it agrees on one direction.
+      const strength = Math.sqrt((xx + yy) / count);
+      const agreement = Math.hypot(xx - yy, 2 * xy) / (xx + yy || 1);
+      // The outline has to cross this cell, not just border it.
+      if (lightest - darkest > EDGE && strength > EDGE / 2.5 && agreement > 0.45) {
+        const angle = (Math.atan2(2 * xy, xx - yy) * 90) / Math.PI; // -90 to 90
+        row += Math.abs(angle) < 22.5 ? "|" : Math.abs(angle) > 67.5 ? "-" : angle > 0 ? "/" : "\\";
+        continue;
+      }
+      const value = average(grey, width, height, left, top, cellWidth, cellHeight);
       row += ramp[Math.min(ramp.length - 1, Math.floor((value / 256) * ramp.length))];
     }
     rows.push(row);

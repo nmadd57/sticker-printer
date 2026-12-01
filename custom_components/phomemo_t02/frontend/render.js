@@ -1,6 +1,7 @@
 // Draws items onto a page at printer resolution (8 dots per mm). Everything is
 // reduced to black, white or empty here, so the preview is exactly what prints.
 
+import { drawGlyph, isSet, wrapCharacters } from "./bitfont.js";
 import * as fx from "./effects.js";
 
 export const WIDTH = 384;
@@ -227,26 +228,53 @@ export function trimmed(source) {
   return canvas;
 }
 
-function asciiCanvas(img, cell, ramp) {
-  const cellWidth = cell;
-  const cellHeight = Math.round(cell * 1.6);
-  const grid = fx.asciiGrid(img, cellWidth, cellHeight, ramp);
+// ASCII art in the pixel font: every character is 5 x 7 dots times `scale`.
+function asciiCanvas(img, scale) {
+  const cellWidth = 6 * scale;
+  const cellHeight = 8 * scale;
+  const grid = fx.asciiGrid(img, cellWidth, cellHeight);
   const [canvas, ctx] = canvasOf(img.width, grid.length * cellHeight);
-  ctx.font = `bold ${cellHeight}px monospace`;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
   ctx.fillStyle = "#000";
-  grid.forEach((row, y) => [...row].forEach((char, x) => {
-    if (char !== " ") ctx.fillText(char, (x + 0.5) * cellWidth, (y + 0.5) * cellHeight, cellWidth * 1.15);
-  }));
-  const out = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  for (let i = 3; i < out.data.length; i += 4) out.data[i] = out.data[i] >= 100 ? 255 : 0;
-  ctx.putImageData(out, 0, 0);
+  grid.forEach((row, y) => [...row].forEach((char, x) =>
+    drawGlyph(ctx, char, x * cellWidth, y * cellHeight, scale)));
   return canvas;
+}
+
+// Large letters built out of small characters, in the style of a text banner.
+function renderBanner(item, contentWidth) {
+  const scale = Math.max(1, Math.round(item.size / 48));
+  const cellWidth = 6 * scale;
+  const cellHeight = 8 * scale;
+  const advance = 6 * cellWidth; // five cells of letter and one of space
+  const width = Math.max(advance, (contentWidth * item.width) / 100);
+  const rows = wrapCharacters(item.text, Math.max(1, Math.floor((width + cellWidth) / advance)));
+  const lineHeight = 9 * cellHeight;
+  const [canvas, ctx] = canvasOf(width, Math.min(MAX_ROWS, rows.length * lineHeight));
+  ctx.fillStyle = "#000";
+  rows.forEach((line, i) => {
+    const used = line.length * advance - cellWidth;
+    const start = Math.round({ left: 0, center: (width - used) / 2, right: width - used }[item.align]);
+    line.forEach((char, n) => {
+      for (let column = 0; column < 5; column++) {
+        for (let row = 0; row < 7; row++) {
+          if (!isSet(char, column, row)) continue;
+          drawGlyph(ctx, "#", start + n * advance + column * cellWidth,
+            i * lineHeight + row * cellHeight, scale);
+        }
+      }
+    });
+  });
+  const turned = rotated(canvas, item.angle);
+  const out = turned.getContext("2d");
+  const img = out.getImageData(0, 0, turned.width, turned.height);
+  fx.threshold(img);
+  out.putImageData(img, 0, 0);
+  return trimmed(turned);
 }
 
 function renderText(item, contentWidth) {
   const { size, effect } = item;
+  if (effect === "ascii") return renderBanner(item, contentWidth);
   const font = `${item.italic ? "italic " : ""}${item.bold ? "bold " : ""}${size}px ${FONTS[item.font] || "sans-serif"}`;
   const pad = Math.ceil(size * (effect === "arch" ? 0.9 : 0.4));
   const width = Math.max(size, (contentWidth * item.width) / 100);
@@ -268,11 +296,6 @@ function renderText(item, contentWidth) {
     else drawLine(ctx, effect, line, x, y, size);
   });
 
-  if (effect === "ascii") {
-    const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    const cell = Math.max(4, Math.round(size / 11));
-    return trimmed(rotated(asciiCanvas(img, cell, "##### "), item.angle));
-  }
   const turned = rotated(canvas, item.angle);
   const out = turned.getContext("2d");
   const img = out.getImageData(0, 0, turned.width, turned.height);
@@ -302,8 +325,9 @@ function renderImage(item, contentWidth) {
   fx.adjust(img, item.brightness, item.contrast);
   const cell = item.detail;
   if (item.effect === "ascii") {
+    fx.autoLevels(img);
     if (item.invert) fx.invert(img);
-    return asciiCanvas(img, Math.max(4, cell));
+    return asciiCanvas(img, cell > 8 ? 2 : 1);
   }
   ({
     dither: () => fx.dither(img),

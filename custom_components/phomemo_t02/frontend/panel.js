@@ -17,8 +17,11 @@ const STYLE = `
     background: #211f29; color: #fff1ad; box-shadow: 0 2px 10px rgba(0,0,0,.5); }
   h1, .title, button { font-family: "Comic Neue", "Segoe Print", "Bradley Hand", "Comic Sans MS", "Comic Relief", cursive; }
   header h1 { font-size: 24px; font-weight: 700; margin: 0; }
-  main { display: flex; flex-wrap: wrap; gap: 28px; padding: 28px 16px;
-    align-items: flex-start; justify-content: center; }
+  main { display: grid; grid-template-columns: repeat(2, minmax(0, 520px));
+    grid-template-areas: "editor preview" "editor controls"; grid-template-rows: auto 1fr;
+    gap: 28px; padding: 28px 16px; align-items: start; justify-content: center; }
+  main > .editor-column { grid-area: editor; }
+  main > .controls { grid-area: controls; }
   .column { flex: 1 1 320px; max-width: 520px; min-width: 0; display: flex;
     flex-direction: column; gap: 24px; }
   .card { --note: #8fb2d8; position: relative; padding: 20px 14px 14px;
@@ -70,6 +73,19 @@ const STYLE = `
   .guide { position: absolute; border: 1px dotted rgba(61,126,219,.7); pointer-events: none; box-sizing: border-box; }
   .card.item:not(.selected) { cursor: pointer; }
   .card.selected { outline: 3px solid #3d7edb; outline-offset: 2px; }
+  .preview { grid-area: preview; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+  /* Phones: one column, with the preview staying at the top while you edit. */
+  @media (max-width: 720px) {
+    main { display: flex; flex-direction: column; align-items: stretch; gap: 22px; padding-top: 0; }
+    main > .column { flex: none; width: 100%; max-width: 520px; align-self: center; }
+    .preview { order: -1; position: sticky; top: 0; z-index: 10; gap: 18px; margin: 0 -16px;
+      padding: 10px 16px 8px; background: #17161d; box-shadow: 0 8px 12px -6px rgba(0,0,0,.8); }
+    .paper { max-width: 100%; max-height: 38vh; max-height: 38dvh; overflow: auto; padding: 8px 12px; }
+    /* Shrink tall pages to fit, but never so narrow that they cannot be used. */
+    .stage { width: min(calc(100vw - 56px), 384px, max(150px, calc((38vh - 16px) * var(--ratio, 1)))); }
+    .stage canvas { width: 100%; }
+    .card { scroll-margin-top: calc(38vh + 80px); }
+  }
   input[type=range] { width: 120px; accent-color: #2b2a27; }
   .muted { color: #4a473f; font-size: 13px; text-align: center; }
   .tag { align-self: center; background: #2a2834; border-radius: 12px; padding: 3px 12px;
@@ -188,7 +204,7 @@ class PhomemoT02Panel extends HTMLElement {
     this._menu.hass = this._hass;
     this._menu.narrow = this._narrow;
 
-    this._editor = el("div", { className: "column" });
+    this._editor = el("div", { className: "column editor-column" });
     this._canvas = el("canvas", { width: WIDTH, height: 1 });
     this._length = el("div", { className: "muted tag" });
     this._printerSelect = el("select", { onchange: () => this._showPrinter() });
@@ -213,9 +229,8 @@ class PhomemoT02Panel extends HTMLElement {
     this._bindStage();
     this._paperControls = el("div", { className: "card paper-settings" });
 
-    const output = el("div", { className: "column" },
-      this._sheet,
-      this._length,
+    const preview = el("div", { className: "preview" }, this._sheet, this._length);
+    const controls = el("div", { className: "column controls" },
       el("div", { className: "card print" },
         el("div", { className: "row" }, this._printerSelect, el("span", { className: "spacer" }), this._refreshButton),
         this._status,
@@ -233,7 +248,7 @@ class PhomemoT02Panel extends HTMLElement {
     const main = el("main", {
       ondragover: (e) => e.preventDefault(),
       ondrop: (e) => { e.preventDefault(); this._addFiles(e.dataTransfer?.files); },
-    }, this._editor, output);
+    }, preview, this._editor, controls);
 
     this.shadowRoot.append(
       el("style", { textContent: STYLE + EDITOR_STYLE }),
@@ -386,7 +401,7 @@ class PhomemoT02Panel extends HTMLElement {
     } else {
       card.append(
         row(this._choice("Effect", item, "effect", IMAGE_EFFECTS, draw),
-          slider("Detail", "detail", 3, 16)),
+          slider("Grain size", "detail", 3, 16)),
         row(slider("Brightness", "brightness", -100, 100), slider("Contrast", "contrast", -100, 100),
           check("Invert", "invert")),
         place,
@@ -463,6 +478,7 @@ class PhomemoT02Panel extends HTMLElement {
     const { boxes, rows, cut } = composePage(this._canvas, this._items, this._page);
     this._boxes = boxes;
     this._rows = rows;
+    this._stage.style.setProperty("--ratio", WIDTH / this._canvas.height);
     const mm = Math.round(this._canvas.height / DOTS_PER_MM);
     this._length.textContent = cut ? `48 × ${mm} mm — some content is cut off` : `48 × ${mm} mm`;
     this._showSelection();
@@ -529,6 +545,7 @@ class PhomemoT02Panel extends HTMLElement {
         x >= b.x && x < b.x + b.width && y >= b.y && y < b.y + b.height);
       if (!hit) return;
       this._select(hit.item);
+      this._editor.querySelector(".selected")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
       // A finger on an unselected item may be scrolling, so only select it.
       if (e.pointerType === "mouse") begin(e, false);
     };
