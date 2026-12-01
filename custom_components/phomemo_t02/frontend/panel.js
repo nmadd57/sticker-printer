@@ -10,32 +10,30 @@ const FONTS = ["sans-serif", "serif", "monospace", "cursive"];
 const STYLE = `
   :host { display: block; min-height: 100vh; color: #2b2a27;
     font-family: var(--paper-font-body1_-_font-family, system-ui, sans-serif);
-    background-color: #b98b5e;
-    background-image:
-      radial-gradient(rgba(70,40,10,.28) 1px, transparent 1.6px),
-      radial-gradient(rgba(255,235,205,.22) 1px, transparent 1.6px);
-    background-size: 13px 13px, 19px 19px; background-position: 0 0, 7px 5px; }
+    background-color: #17161d;
+    background-image: radial-gradient(rgba(255,255,255,.07) 1px, transparent 1.6px);
+    background-size: 18px 18px; }
   header { display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 12px;
-    background: #ffe66d; color: #2b2a27; box-shadow: 0 2px 8px rgba(0,0,0,.3); }
+    background: #211f29; color: #fff1ad; box-shadow: 0 2px 10px rgba(0,0,0,.5); }
   h1, .title, button { font-family: "Comic Neue", "Segoe Print", "Bradley Hand", "Comic Sans MS", "Comic Relief", cursive; }
   header h1 { font-size: 24px; font-weight: 700; margin: 0; }
   main { display: flex; flex-wrap: wrap; gap: 28px; padding: 28px 16px;
     align-items: flex-start; justify-content: center; }
   .column { flex: 1 1 320px; max-width: 520px; min-width: 0; display: flex;
     flex-direction: column; gap: 24px; }
-  .card { --note: #fff59d; position: relative; padding: 20px 14px 14px;
+  .card { --note: #fff1ad; position: relative; padding: 20px 14px 14px;
     display: flex; flex-direction: column; gap: 10px; border-radius: 2px 2px 18px 2px;
     background: linear-gradient(168deg, rgba(255,255,255,.35), transparent 35%, rgba(0,0,0,.05)), var(--note);
-    box-shadow: 0 1px 2px rgba(0,0,0,.25), 4px 10px 16px -6px rgba(40,20,0,.55);
+    box-shadow: 0 1px 2px rgba(0,0,0,.4), 4px 12px 20px -6px rgba(0,0,0,.8);
     transform: rotate(-.5deg); }
   .card::before { content: ""; position: absolute; top: -10px; left: 50%; width: 86px; height: 22px;
     transform: translateX(-50%) rotate(2deg); background: rgba(255,255,255,.5);
     box-shadow: 0 1px 2px rgba(0,0,0,.15); pointer-events: none; }
-  .card:nth-of-type(4n+2) { --note: #ffc4dd; transform: rotate(.6deg); }
-  .card:nth-of-type(4n+3) { --note: #bde6fb; transform: rotate(-.3deg); }
-  .card:nth-of-type(4n) { --note: #d3efae; transform: rotate(.4deg); }
-  .card.print { --note: #ffd59a; transform: rotate(.4deg); }
-  .card.paper-settings { --note: #e2d4fb; transform: rotate(-.5deg); }
+  .card:nth-of-type(4n+2) { --note: #ffd0e2; transform: rotate(.6deg); }
+  .card:nth-of-type(4n+3) { --note: #c7e6fb; transform: rotate(-.3deg); }
+  .card:nth-of-type(4n) { --note: #d5f1c6; transform: rotate(.4deg); }
+  .card.print { --note: #ffdcb8; transform: rotate(.4deg); }
+  .card.paper-settings { --note: #e3d7fc; transform: rotate(-.5deg); }
   .title { font-size: 18px; font-weight: 700; overflow-wrap: anywhere; min-width: 0; }
   .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   label { display: flex; gap: 6px; align-items: center; font-size: 14px; }
@@ -52,20 +50,22 @@ const STYLE = `
   button.primary { background: #2b2a27; color: #fffbe0; }
   button.primary:hover:not(:disabled) { background: #000; }
   button:disabled { opacity: .4; cursor: default; }
-  .add button { background: #fff59d; box-shadow: 2px 4px 8px -2px rgba(40,20,0,.5); }
+  .add button { background: #fff1ad; box-shadow: 2px 5px 10px -2px rgba(0,0,0,.7); }
+  .add button:hover:not(:disabled) { background: #fff8d2; }
   button.swatch { width: 28px; height: 28px; padding: 0; border-width: 1px; border-radius: 50%; }
   button.swatch:hover:not(:disabled) { transform: scale(1.12); }
   button.swatch[aria-pressed=true] { outline: 3px solid #2b2a27; outline-offset: 1px; }
   .spacer { flex: 1; }
   .paper { isolation: isolate; background: #fff; padding: 14px 20px; border-radius: 3px; align-self: center;
-    box-shadow: 0 2px 3px rgba(0,0,0,.25), 0 14px 22px -10px rgba(40,20,0,.65);
+    box-shadow: 0 2px 3px rgba(0,0,0,.4), 0 16px 28px -10px rgba(0,0,0,.85);
     max-width: 100%; box-sizing: border-box; }
   /* Multiply lets the paper show through white while ink stays black. */
   canvas { display: block; width: 384px; max-width: 100%; image-rendering: pixelated;
     mix-blend-mode: multiply; }
   .muted { color: #4a473f; font-size: 13px; text-align: center; }
-  .tag { align-self: center; background: #fffdf3; border-radius: 3px; padding: 3px 10px;
-    margin-top: -12px; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+  .tag { align-self: center; background: #2a2834; border-radius: 12px; padding: 3px 12px;
+    margin-top: -12px; }
+  .muted.tag { color: #d9d6e6; }
   .tag:empty { display: none; }
   .error { color: #a4000f; font-weight: 700; }
   code { user-select: all; word-break: break-all; }
