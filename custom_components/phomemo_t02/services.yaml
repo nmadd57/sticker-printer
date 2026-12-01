@@ -1,0 +1,64 @@
+print_text:
+  fields:
+    text:
+      required: true
+      selector:
+        text:
+          multiline: true
+    font_size:
+      default: 32
+      selector:
+        number:
+          min: 12
+          max: 160
+          unit_of_measurement: px
+    align:
+      default: left
+      selector:
+        select:
+          options: [left, center, right]
+    copies: &copies
+      default: 1
+      selector:
+        number:
+          min: 1
+          max: 20
+    density: &density
+      selector:
+        number:
+          min: 1
+          max: 5
+    feed_mm: &feed
+      selector:
+        number:
+          min: 0
+          max: 50
+          unit_of_measurement: mm
+    config_entry_id: &printer
+      selector:
+        config_entry:
+          integration: phomemo_t02
+
+print_image:
+  fields:
+    path:
+      example: /config/www/sticker.png
+      selector:
+        text:
+    url:
+      selector:
+        text:
+          type: url
+    dither:
+      default: true
+      selector:
+        boolean:
+    rotate:
+      default: none
+      selector:
+        select:
+          options: ["none", "auto", "90", "180", "270"]
+    copies: *copies
+    density: *density
+    feed_mm: *feed
+    config_entry_id: *printer

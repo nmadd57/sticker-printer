@@ -1,0 +1,169 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Add a Phomemo T02",
+        "description": "Pick a printer or type its Bluetooth address. Turn it on and close the Phomemo app first.",
+        "data": {
+          "address": "Printer"
+        }
+      },
+      "confirm": {
+        "title": "Set up printer",
+        "description": "Printer at {address}. The network printer has no password: anyone on your local network can print to it.",
+        "data": {
+          "ipp_enabled": "Network printer (IPP / AirPrint)",
+          "ipp_port": "Network printer port"
+        }
+      }
+    },
+    "error": {
+      "invalid_address": "Enter an address like AA:BB:CC:DD:EE:FF"
+    },
+    "abort": {
+      "already_configured": "This printer is already set up",
+      "already_in_progress": "Setup is already in progress"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "description": "The network printer has no password: anyone on your local network can print to it.",
+        "data": {
+          "ipp_enabled": "Network printer (IPP / AirPrint)",
+          "ipp_port": "Network printer port",
+          "density": "Print density (1-5)",
+          "feed_mm": "Blank paper after each print (mm)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "paper_out": {
+        "name": "Paper out"
+      },
+      "lid_open": {
+        "name": "Lid"
+      }
+    },
+    "button": {
+      "test_print": {
+        "name": "Test print"
+      },
+      "refresh_status": {
+        "name": "Refresh status"
+      }
+    }
+  },
+  "services": {
+    "print_text": {
+      "name": "Print text",
+      "description": "Prints text on a T02.",
+      "fields": {
+        "text": {
+          "name": "Text",
+          "description": "Text to print."
+        },
+        "font_size": {
+          "name": "Font size",
+          "description": "Height in printer dots (8 per mm)."
+        },
+        "align": {
+          "name": "Alignment",
+          "description": "Horizontal alignment."
+        },
+        "copies": {
+          "name": "Copies",
+          "description": "Number of copies."
+        },
+        "density": {
+          "name": "Density",
+          "description": "Darkness, 1 to 5."
+        },
+        "feed_mm": {
+          "name": "Feed",
+          "description": "Blank paper after the print."
+        },
+        "config_entry_id": {
+          "name": "Printer",
+          "description": "Only needed with more than one printer."
+        }
+      }
+    },
+    "print_image": {
+      "name": "Print image",
+      "description": "Prints an image file or URL. Give one of the two.",
+      "fields": {
+        "path": {
+          "name": "File path",
+          "description": "A file in an allowed directory."
+        },
+        "url": {
+          "name": "URL",
+          "description": "An address on the allowed external URL list."
+        },
+        "dither": {
+          "name": "Dither",
+          "description": "Simulate shades of grey."
+        },
+        "rotate": {
+          "name": "Rotate",
+          "description": "Degrees clockwise, or auto to print landscape images lengthwise."
+        },
+        "copies": {
+          "name": "Copies",
+          "description": "Number of copies."
+        },
+        "density": {
+          "name": "Density",
+          "description": "Darkness, 1 to 5."
+        },
+        "feed_mm": {
+          "name": "Feed",
+          "description": "Blank paper after the print."
+        },
+        "config_entry_id": {
+          "name": "Printer",
+          "description": "Only needed with more than one printer."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "not_found": {
+      "message": "{name} is not in Bluetooth range. Check that it is on and not connected to another device."
+    },
+    "unsupported": {
+      "message": "{name} does not offer the expected Bluetooth service."
+    },
+    "paper_out": {
+      "message": "{name} is out of paper."
+    },
+    "lid_open": {
+      "message": "The lid of {name} is open."
+    },
+    "connection": {
+      "message": "Bluetooth error: {error}"
+    },
+    "no_printer": {
+      "message": "No loaded T02 matches."
+    },
+    "choose_printer": {
+      "message": "Several printers are set up; choose one."
+    },
+    "path_not_allowed": {
+      "message": "{path} is not in an allowed directory (allowlist_external_dirs)."
+    },
+    "url_not_allowed": {
+      "message": "{url} is not on the allowlist (allowlist_external_urls)."
+    },
+    "download_failed": {
+      "message": "Download failed with HTTP status {status}."
+    },
+    "bad_image": {
+      "message": "Cannot print: {error}"
+    }
+  }
+}
