@@ -25,9 +25,8 @@ scripts/build-web.sh
 python3 -m http.server -d _site 8000   # then open http://localhost:8000
 ```
 
-Hosted at <https://nmadd57.github.io/sticker-printer/>. After changing the app,
-run `scripts/publish-web.sh` to update the `gh-pages` branch that GitHub Pages
-serves. Not yet tried with a physical printer.
+Hosted at <https://nmadd57.github.io/sticker-printer/>. Each push to `main`
+redeploys it through GitHub Actions. Not yet tried with a physical printer.
 
 ## Install
 
