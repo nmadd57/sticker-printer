@@ -5,7 +5,8 @@ A Home Assistant custom integration for the Phomemo T02 thermal printer.
 - **Bluetooth** through Home Assistant, using a local adapter or an ESPHome
   Bluetooth proxy with active connections.
 - **Web app**: a "Sticker Printer" sidebar panel with text blocks, images
-  (picker, drag and drop, paste), live black-and-white preview and copies.
+  (picker, drag and drop, paste), live black-and-white preview and copies. The
+  preview can show solid, clear, clear coloured or metallic paper.
 - **Network printer**: IPP with mDNS discovery, aimed at CUPS, AirPrint,
   Mopria/Android and Windows.
 - **Automations**: `phomemo_t02.print_text`, `phomemo_t02.print_image`, a

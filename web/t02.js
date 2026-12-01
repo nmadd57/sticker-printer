@@ -9,6 +9,7 @@ const SERVICE = 0xff00;
 const WRITE = 0xff02;
 const CHUNK = 128;
 const COPY_GAP_MM = 2;
+const CONNECT_ATTEMPTS = 3;
 
 const QUERIES = [0x08, 0x11, 0x05, 0x07, 0x09].map((q) => new Uint8Array([0x1f, 0x11, q]));
 const LOW_BATTERY = { 0xa1: 10, 0xa2: 5, 0xa3: 3, 0xa4: 0 };
@@ -87,13 +88,12 @@ export class T02 {
     });
   }
 
-  // The printer takes one connection at a time, so connect only while needed.
-  _session(action) {
-    const chosen = this.choose();
-    const run = this._queue.then(async () => {
-      await chosen;
-      const server = await this.device.gatt.connect();
+  // The first connection attempt often fails with a GATT error, so retry it.
+  // Only connecting is retried: repeating a print could print it twice.
+  async _connect() {
+    for (let attempt = 1; ; attempt++) {
       try {
+        const server = await this.device.gatt.connect();
         const service = await server.getPrimaryService(SERVICE);
         for (const char of await service.getCharacteristics()) {
           if (!char.properties.notify && !char.properties.indicate) continue;
@@ -105,7 +105,23 @@ export class T02 {
           };
           await char.startNotifications();
         }
-        return await action(await service.getCharacteristic(WRITE));
+        return [server, await service.getCharacteristic(WRITE)];
+      } catch (error) {
+        this.device.gatt.disconnect?.();
+        if (attempt >= CONNECT_ATTEMPTS) throw error;
+        await sleep(attempt * 500);
+      }
+    }
+  }
+
+  // The printer takes one connection at a time, so connect only while needed.
+  _session(action) {
+    const chosen = this.choose();
+    const run = this._queue.then(async () => {
+      await chosen;
+      const [server, char] = await this._connect();
+      try {
+        return await action(char);
       } finally {
         server.disconnect();
       }
