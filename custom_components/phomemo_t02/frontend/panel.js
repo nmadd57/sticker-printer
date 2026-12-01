@@ -21,7 +21,7 @@ const STYLE = `
     align-items: flex-start; justify-content: center; }
   .column { flex: 1 1 320px; max-width: 520px; min-width: 0; display: flex;
     flex-direction: column; gap: 24px; }
-  .card { --note: #fff1ad; position: relative; padding: 20px 14px 14px;
+  .card { --note: #8fb2d8; position: relative; padding: 20px 14px 14px;
     display: flex; flex-direction: column; gap: 10px; border-radius: 2px 2px 18px 2px;
     background: linear-gradient(168deg, rgba(255,255,255,.35), transparent 35%, rgba(0,0,0,.05)), var(--note);
     box-shadow: 0 1px 2px rgba(0,0,0,.4), 4px 12px 20px -6px rgba(0,0,0,.8);
@@ -29,11 +29,9 @@ const STYLE = `
   .card::before { content: ""; position: absolute; top: -10px; left: 50%; width: 86px; height: 22px;
     transform: translateX(-50%) rotate(2deg); background: rgba(255,255,255,.5);
     box-shadow: 0 1px 2px rgba(0,0,0,.15); pointer-events: none; }
-  .card:nth-of-type(4n+2) { --note: #ffd0e2; transform: rotate(.6deg); }
-  .card:nth-of-type(4n+3) { --note: #c7e6fb; transform: rotate(-.3deg); }
-  .card:nth-of-type(4n) { --note: #d5f1c6; transform: rotate(.4deg); }
-  .card.print { --note: #8fb2d8; transform: rotate(.4deg); }
-  .card.paper-settings { --note: #8fb2d8; transform: rotate(-.5deg); }
+  .card:nth-of-type(even) { transform: rotate(.5deg); }
+  .card.print { transform: rotate(.4deg); }
+  .card.paper-settings { transform: rotate(-.5deg); }
   .title { font-size: 18px; font-weight: 700; overflow-wrap: anywhere; min-width: 0; }
   .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   label { display: flex; gap: 6px; align-items: center; font-size: 14px; }
@@ -69,8 +67,8 @@ const STYLE = `
   .tag:empty { display: none; }
   .error { color: #a4000f; font-weight: 700; }
   /* Darker small text keeps its contrast on the blue notes. */
-  .card.print .muted, .card.paper-settings .muted { color: #1c2733; }
-  .card.print .muted.error { color: #6e000a; }
+  .card .muted { color: #1c2733; }
+  .card .muted.error { color: #6e000a; }
   code { user-select: all; word-break: break-all; }
 `;
 
