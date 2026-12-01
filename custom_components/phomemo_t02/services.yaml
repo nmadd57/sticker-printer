@@ -28,6 +28,12 @@ print_text:
         number:
           min: 1
           max: 5
+    pre_feed_mm: &pre_feed
+      selector:
+        number:
+          min: 0
+          max: 50
+          unit_of_measurement: mm
     feed_mm: &feed
       selector:
         number:
@@ -60,5 +66,6 @@ print_image:
           options: ["none", "auto", "90", "180", "270"]
     copies: *copies
     density: *density
+    pre_feed_mm: *pre_feed
     feed_mm: *feed
     config_entry_id: *printer

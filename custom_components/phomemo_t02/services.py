@@ -22,6 +22,7 @@ COMMON = {
     ),
     vol.Optional("density"): vol.All(vol.Coerce(int), vol.Range(1, 5)),
     vol.Optional("feed_mm"): vol.All(vol.Coerce(int), vol.Range(0, 50)),
+    vol.Optional("pre_feed_mm"): vol.All(vol.Coerce(int), vol.Range(0, 50)),
 }
 
 PRINT_TEXT = vol.Schema(
@@ -76,6 +77,7 @@ async def _print(printer, call: ServiceCall, image) -> None:
         copies=call.data["copies"],
         density=call.data.get("density"),
         feed_mm=call.data.get("feed_mm"),
+        pre_feed_mm=call.data.get("pre_feed_mm"),
     )
 
 

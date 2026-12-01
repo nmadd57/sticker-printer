@@ -26,10 +26,12 @@ from .const import (
     CONF_FEED_MM,
     CONF_IPP_ENABLED,
     CONF_IPP_PORT,
+    CONF_PRE_FEED_MM,
     DEFAULT_DENSITY,
     DEFAULT_FEED_MM,
     DEFAULT_IPP_ENABLED,
     DEFAULT_IPP_PORT,
+    DEFAULT_PRE_FEED_MM,
     DOMAIN,
 )
 
@@ -64,6 +66,12 @@ def _options_schema(options: dict[str, Any], full: bool) -> dict:
                 CONF_DENSITY, default=options.get(CONF_DENSITY, DEFAULT_DENSITY)
             )
         ] = _number(1, 5)
+        schema[
+            vol.Required(
+                CONF_PRE_FEED_MM,
+                default=options.get(CONF_PRE_FEED_MM, DEFAULT_PRE_FEED_MM),
+            )
+        ] = _number(0, 50)
         schema[
             vol.Required(
                 CONF_FEED_MM, default=options.get(CONF_FEED_MM, DEFAULT_FEED_MM)

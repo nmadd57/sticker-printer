@@ -44,6 +44,12 @@ def test_black_pixels_become_set_bits():
     assert rows[0] == 0x80 and not any(rows[1:])
 
 
+def test_feeds_surround_the_image():
+    image = imaging.prepare(Image.new("L", (384, 1), 0), dither=False)
+    rows = imaging.to_rows(image, feed_mm=2, pre_feed_mm=1)
+    assert rows == bytes(48 * 8) + b"\xff" * 48 + bytes(48 * 16)
+
+
 def test_prepare_scales_rotates_and_flattens():
     transparent = Image.new("RGBA", (200, 100), (0, 0, 0, 0))
     out = imaging.prepare(transparent, rotate="auto", dither=False)

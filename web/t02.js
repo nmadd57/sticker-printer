@@ -8,7 +8,6 @@ const MAX_BLOCK_ROWS = 255;
 const SERVICE = 0xff00;
 const WRITE = 0xff02;
 const CHUNK = 128;
-const COPY_GAP_MM = 2;
 const CONNECT_ATTEMPTS = 3;
 // How long to wait for the "finished" reply. Dense prints are slow: a T02 took
 // about 36 rows a second, so allow for less.
@@ -50,12 +49,12 @@ export function toRows(rgba, height) {
   return rows;
 }
 
-// Repeat the image for each copy, with a small gap between and a feed at the end.
-export function layOut(rows, copies, feedMm) {
-  const gap = COPY_GAP_MM * DOTS_PER_MM * BYTES_PER_ROW;
-  const feed = feedMm * DOTS_PER_MM * BYTES_PER_ROW;
-  const out = new Uint8Array(copies * rows.length + (copies - 1) * gap + feed);
-  for (let i = 0; i < copies; i++) out.set(rows, i * (rows.length + gap));
+// Repeat the image for each copy, each between its blank feeds.
+export function layOut(rows, copies, feedMm, preFeedMm) {
+  const before = preFeedMm * DOTS_PER_MM * BYTES_PER_ROW;
+  const each = before + rows.length + feedMm * DOTS_PER_MM * BYTES_PER_ROW;
+  const out = new Uint8Array(copies * each);
+  for (let i = 0; i < copies; i++) out.set(rows, i * each + before);
   return out;
 }
 
@@ -160,8 +159,8 @@ export class T02 {
     });
   }
 
-  print(rows, { copies = 1, density = 4, feedMm = 8 } = {}) {
-    const all = layOut(rows, copies, feedMm);
+  print(rows, { copies = 1, density = 4, feedMm = 1, preFeedMm = 1 } = {}) {
+    const all = layOut(rows, copies, feedMm, preFeedMm);
     const job = buildJob(all, density);
     return this._session(async (char) => {
       await this._query(char);

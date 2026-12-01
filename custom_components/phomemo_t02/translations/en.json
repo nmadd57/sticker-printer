@@ -34,7 +34,8 @@
           "ipp_enabled": "Network printer (IPP / AirPrint)",
           "ipp_port": "Network printer port",
           "density": "Print density (1-5)",
-          "feed_mm": "Blank paper after each print (mm)"
+          "feed_mm": "Blank paper after each print (mm)",
+          "pre_feed_mm": "Blank paper before each print (mm)"
         }
       }
     }
@@ -83,12 +84,16 @@
           "description": "Darkness, 1 to 5."
         },
         "feed_mm": {
-          "name": "Feed",
+          "name": "Post-feed",
           "description": "Blank paper after the print."
         },
         "config_entry_id": {
           "name": "Printer",
           "description": "Only needed with more than one printer."
+        },
+        "pre_feed_mm": {
+          "name": "Pre-feed",
+          "description": "Blank paper before the print."
         }
       }
     },
@@ -121,12 +126,16 @@
           "description": "Darkness, 1 to 5."
         },
         "feed_mm": {
-          "name": "Feed",
+          "name": "Post-feed",
           "description": "Blank paper after the print."
         },
         "config_entry_id": {
           "name": "Printer",
           "description": "Only needed with more than one printer."
+        },
+        "pre_feed_mm": {
+          "name": "Pre-feed",
+          "description": "Blank paper before the print."
         }
       }
     }

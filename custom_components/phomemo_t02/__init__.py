@@ -18,10 +18,12 @@ from .const import (
     CONF_FEED_MM,
     CONF_IPP_ENABLED,
     CONF_IPP_PORT,
+    CONF_PRE_FEED_MM,
     DEFAULT_DENSITY,
     DEFAULT_FEED_MM,
     DEFAULT_IPP_ENABLED,
     DEFAULT_IPP_PORT,
+    DEFAULT_PRE_FEED_MM,
     DOMAIN,
 )
 from .ipp_server import IppPrinter
@@ -57,6 +59,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: T02ConfigEntry) -> bool:
         entry.title,
         density=int(options.get(CONF_DENSITY, DEFAULT_DENSITY)),
         feed_mm=int(options.get(CONF_FEED_MM, DEFAULT_FEED_MM)),
+        pre_feed_mm=int(options.get(CONF_PRE_FEED_MM, DEFAULT_PRE_FEED_MM)),
     )
     entry.runtime_data = RuntimeData(printer)
 

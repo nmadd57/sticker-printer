@@ -73,14 +73,17 @@ def prepare(
     )
 
 
-def to_rows(image: Image.Image, feed_mm: int = 0) -> bytes:
-    """Pack a prepared image as printer rows (1 = black), plus blank feed."""
+def to_rows(image: Image.Image, feed_mm: int = 0, pre_feed_mm: int = 0) -> bytes:
+    """Pack a prepared image as printer rows (1 = black), between blank feeds."""
     if image.mode != "1" or image.width != WIDTH:
         raise ValueError("image has not been prepared")
     inverted = ImageChops.invert(image.convert("L")).convert(
         "1", dither=Image.Dither.NONE
     )
-    return inverted.tobytes() + bytes(max(0, feed_mm) * DOTS_PER_MM * WIDTH // 8)
+    def blank(mm: int) -> bytes:
+        return bytes(max(0, mm) * DOTS_PER_MM * WIDTH // 8)
+
+    return blank(pre_feed_mm) + inverted.tobytes() + blank(feed_mm)
 
 
 def _wrap(draw: ImageDraw.ImageDraw, text: str, font, width: int) -> list[str]:

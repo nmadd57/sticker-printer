@@ -4,9 +4,8 @@ A Home Assistant custom integration for the Phomemo T02 thermal printer.
 
 - **Bluetooth** through Home Assistant, using a local adapter or an ESPHome
   Bluetooth proxy with active connections.
-- **Web app**: a "Sticker Printer" sidebar panel with text blocks, images
-  (picker, drag and drop, paste), live black-and-white preview and copies. The
-  preview can show solid, clear, clear coloured or metallic paper.
+- **Web app**: a "Sticker Printer" sidebar panel with a live black-and-white
+  preview. See [The editor](#the-editor).
 - **Network printer**: IPP with mDNS discovery, aimed at CUPS, AirPrint,
   Mopria/Android and Windows.
 - **Automations**: `phomemo_t02.print_text`, `phomemo_t02.print_image`, a
@@ -16,6 +15,22 @@ A Home Assistant custom integration for the Phomemo T02 thermal printer.
 integration and its network printer have not been tried with real hardware or
 print clients.
 See [Testing](#testing).
+
+## The editor
+
+- **Layout:** add text and images (picker, drag and drop, paste), drag them
+  around the preview, resize them with the round handle or nudge them with the
+  arrow keys. Set margins, a fixed or automatic page length and a border.
+- **Text effects:** bubble letters, outline, drop shadow, 3D block, white on
+  black, stripes, polka dots, arched, wavy and ASCII banner.
+- **Image effects:** dithered photo, solid, halftone, engraved lines, sketch,
+  pixel art and ASCII art, with brightness, contrast and invert.
+- **Picture editing:** crop, rotate, flip, pen, line, arrow, box, oval, erase,
+  restore and undo.
+- **Background removal:** clears areas of similar colour from the edges or from
+  where you click. It suits plain backgrounds; busy photos need hand erasing.
+- **Printing:** copies, density, and blank feed before and after (1 mm each by
+  default). The preview can show solid, clear, coloured or metallic paper.
 
 ## Web app without Home Assistant
 

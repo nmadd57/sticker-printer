@@ -25,7 +25,6 @@ STATUS_WAIT = 1.0
 # about 36 rows a second, so allow for less.
 SLOWEST_ROWS_PER_SECOND = 25
 FINISH_MARGIN = 5.0
-COPY_GAP_MM = 2
 
 
 class PrinterError(HomeAssistantError):
@@ -50,12 +49,14 @@ class T02Printer:
         *,
         density: int,
         feed_mm: int,
+        pre_feed_mm: int,
     ) -> None:
         self.hass = hass
         self.address = address
         self.name = name
         self.density = density
         self.feed_mm = feed_mm
+        self.pre_feed_mm = pre_feed_mm
         self.status = protocol.PrinterStatus()
         self._lock = asyncio.Lock()
         self._listeners: list[Callable[[], None]] = []
@@ -143,14 +144,15 @@ class T02Printer:
         copies: int = 1,
         density: int | None = None,
         feed_mm: int | None = None,
+        pre_feed_mm: int | None = None,
     ) -> None:
         """Print a prepared (384 wide, mode "1") image."""
         copies = max(1, min(MAX_COPIES, copies))
         feed = self.feed_mm if feed_mm is None else feed_mm
+        lead = self.pre_feed_mm if pre_feed_mm is None else pre_feed_mm
 
         def encode() -> tuple[bytes, int]:
-            gap = imaging.to_rows(image, COPY_GAP_MM)
-            rows = gap * (copies - 1) + imaging.to_rows(image, feed)
+            rows = imaging.to_rows(image, feed, lead) * copies
             job = protocol.build_job(rows, density or self.density)
             return job, len(rows) // protocol.BYTES_PER_ROW
 

@@ -23,7 +23,8 @@ const backend = {
           name: printer.device?.name || "Press Print to choose your printer",
           status: printer.status,
           density: 4,
-          feed_mm: 8,
+          feed_mm: 1,
+          pre_feed_mm: 1,
           ipp_url: null,
         }];
       case "phomemo_t02/refresh":
@@ -35,6 +36,7 @@ const backend = {
           copies: message.copies,
           density: message.density,
           feedMm: message.feed_mm,
+          preFeedMm: message.pre_feed_mm,
         });
       }
       default:

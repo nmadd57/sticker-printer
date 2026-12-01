@@ -1,11 +1,11 @@
-// Sticker Printer panel. The canvas is rendered at printer resolution and
-// reduced to black and white here, so the preview is exactly what prints.
+// Sticker Printer panel. The page is drawn at printer resolution in black and
+// white (see render.js), so the preview is exactly what prints.
 
-const WIDTH = 384;
-const DOTS_PER_MM = 8;
-const MAX_ROWS = 4000;
-const MARGIN = 4;
-const FONTS = ["sans-serif", "serif", "monospace", "cursive"];
+import {
+  BORDERS, DOTS_PER_MM, FONTS, IMAGE_EFFECTS, MAX_ROWS, TEXT_EFFECTS, WIDTH,
+  composePage, contentArea,
+} from "./render.js";
+import { EDITOR_STYLE, openEditor, toWorkingCanvas } from "./editor.js";
 
 const STYLE = `
   :host { display: block; min-height: 100vh; color: #2b2a27;
@@ -60,6 +60,17 @@ const STYLE = `
   /* Multiply lets the paper show through white while ink stays black. */
   canvas { display: block; width: 384px; max-width: 100%; image-rendering: pixelated;
     mix-blend-mode: multiply; }
+  .stage { position: relative; line-height: 0; }
+  .stage > canvas { touch-action: pan-y; cursor: pointer; }
+  .selection { position: absolute; box-sizing: border-box; border: 2px dashed #3d7edb; cursor: move;
+    touch-action: none; }
+  .selection:focus-visible { border-style: solid; }
+  .handle { position: absolute; right: -11px; bottom: -11px; width: 20px; height: 20px; border-radius: 50%;
+    background: #3d7edb; border: 2px solid #fff; box-sizing: border-box; cursor: nwse-resize; }
+  .guide { position: absolute; border: 1px dotted rgba(61,126,219,.7); pointer-events: none; box-sizing: border-box; }
+  .card.item:not(.selected) { cursor: pointer; }
+  .card.selected { outline: 3px solid #3d7edb; outline-offset: 2px; }
+  input[type=range] { width: 120px; accent-color: #2b2a27; }
   .muted { color: #4a473f; font-size: 13px; text-align: center; }
   .tag { align-self: center; background: #2a2834; border-radius: 12px; padding: 3px 12px;
     margin-top: -12px; }
@@ -113,109 +124,32 @@ const el = (tag, props = {}, ...children) => {
   return node;
 };
 
-// Floyd-Steinberg or plain threshold, in place, on an opaque canvas.
-function toMonochrome(ctx, width, height, dither, brightness) {
-  const image = ctx.getImageData(0, 0, width, height);
-  const px = image.data;
-  const grey = new Float32Array(width * height);
-  for (let i = 0; i < grey.length; i++) {
-    const v = 0.299 * px[i * 4] + 0.587 * px[i * 4 + 1] + 0.114 * px[i * 4 + 2];
-    grey[i] = v >= 255 ? 255 : v + brightness;
-  }
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const i = y * width + x;
-      const out = grey[i] < 128 ? 0 : 255;
-      if (dither) {
-        const err = grey[i] - out;
-        if (x + 1 < width) grey[i + 1] += (err * 7) / 16;
-        if (y + 1 < height) {
-          if (x > 0) grey[i + width - 1] += (err * 3) / 16;
-          grey[i + width] += (err * 5) / 16;
-          if (x + 1 < width) grey[i + width + 1] += err / 16;
-        }
-      }
-      px[i * 4] = px[i * 4 + 1] = px[i * 4 + 2] = out;
-      px[i * 4 + 3] = 255;
+const PAGE_KEY = "phomemo_t02_page";
+const PAGE_LIMITS = {
+  top: [0, 40], right: [0, 20], bottom: [0, 40], left: [0, 20], length: [0, MAX_ROWS / DOTS_PER_MM],
+};
+
+function loadPage() {
+  const page = { top: 1, right: 0, bottom: 1, left: 0, length: 0, border: "none" };
+  try {
+    const saved = JSON.parse(localStorage.getItem(PAGE_KEY));
+    for (const [key, [low, high]] of Object.entries(PAGE_LIMITS)) {
+      const value = saved?.[key];
+      if (typeof value === "number" && value >= low && value <= high) page[key] = value;
     }
-  }
-  ctx.putImageData(image, 0, 0);
-}
-
-function wrap(ctx, text, width) {
-  const lines = [];
-  for (const paragraph of text.split("\n")) {
-    let line = "";
-    for (const word of paragraph.split(" ")) {
-      const candidate = line ? `${line} ${word}` : word;
-      if (ctx.measureText(candidate).width <= width) {
-        line = candidate;
-        continue;
-      }
-      if (line) lines.push(line);
-      line = "";
-      for (const char of word) { // iterates code points, so emoji stay whole
-        if (line && ctx.measureText(line + char).width > width) {
-          lines.push(line);
-          line = "";
-        }
-        line += char;
-      }
-    }
-    lines.push(line);
-  }
-  return lines;
-}
-
-function blankCanvas(height) {
-  const canvas = el("canvas", { width: WIDTH, height: Math.max(1, height) });
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  ctx.fillStyle = "#fff";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  return [canvas, ctx];
-}
-
-function renderText(block) {
-  const font = `${block.italic ? "italic " : ""}${block.bold ? "bold " : ""}${block.size}px ${block.font}`;
-  const probe = blankCanvas(1)[1];
-  probe.font = font;
-  const lines = wrap(probe, block.text, WIDTH - 2 * MARGIN);
-  const lineHeight = Math.ceil(block.size * 1.25);
-  const [canvas, ctx] = blankCanvas(Math.min(MAX_ROWS, lines.length * lineHeight + 2 * MARGIN));
-  ctx.font = font;
-  ctx.fillStyle = "#000";
-  ctx.textBaseline = "middle";
-  ctx.textAlign = block.align;
-  const x = { left: MARGIN, center: WIDTH / 2, right: WIDTH - MARGIN }[block.align];
-  lines.forEach((line, i) => ctx.fillText(line, x, MARGIN + (i + 0.5) * lineHeight));
-  // Colour emoji are mostly light shades, which a plain threshold would erase.
-  const emoji = /\p{Extended_Pictographic}/u.test(block.text);
-  toMonochrome(ctx, canvas.width, canvas.height, emoji, emoji ? -60 : 0);
-  return canvas;
-}
-
-function renderImage(block) {
-  const source = block.image;
-  const turned = block.rotate % 180 !== 0;
-  const srcW = turned ? source.height : source.width;
-  const srcH = turned ? source.width : source.height;
-  const width = Math.max(8, Math.round((WIDTH * block.scale) / 100));
-  const height = Math.min(MAX_ROWS, Math.max(1, Math.round((srcH * width) / srcW)));
-  const [canvas, ctx] = blankCanvas(height);
-  ctx.imageSmoothingQuality = "high";
-  ctx.translate(WIDTH / 2, height / 2);
-  ctx.rotate((block.rotate * Math.PI) / 180);
-  const [w, h] = turned ? [height, width] : [width, height];
-  ctx.drawImage(source, -w / 2, -h / 2, w, h);
-  toMonochrome(ctx, WIDTH, height, block.dither, block.brightness);
-  return canvas;
+    if (Object.hasOwn(BORDERS, saved?.border)) page.border = saved.border;
+  } catch { /* keep the defaults */ }
+  return page;
 }
 
 class PhomemoT02Panel extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
-    this._blocks = [this._textBlock("Hello!")];
+    this._items = [this._textItem("Hello!")];
+    this._selected = this._items[0];
+    this._page = loadPage();
+    this._boxes = [];
     this._printers = [];
     this._busy = false;
     this._paper = loadPaper();
@@ -242,8 +176,11 @@ class PhomemoT02Panel extends HTMLElement {
     window.removeEventListener("paste", this._onPaste);
   }
 
-  _textBlock(text = "") {
-    return { type: "text", text, size: 48, font: FONTS[0], align: "center", bold: true, italic: false };
+  _textItem(text) {
+    return {
+      type: "text", text, size: 48, font: "sans-serif", align: "center", bold: true, italic: false,
+      effect: "plain", width: 100, angle: 0, x: null, y: null,
+    };
   }
 
   _start() {
@@ -260,11 +197,20 @@ class PhomemoT02Panel extends HTMLElement {
     this._message = el("div", { className: "muted", role: "status" });
     this._copies = el("input", { type: "number", min: 1, max: 20, value: 1 });
     this._density = el("input", { type: "number", min: 1, max: 5, value: 4 });
-    this._feed = el("input", { type: "number", min: 0, max: 50, value: 8 });
+    this._feed = el("input", { type: "number", min: 0, max: 50, value: 1 });
+    this._preFeed = el("input", { type: "number", min: 0, max: 50, value: 1 });
     this._printButton = el("button", { className: "primary", textContent: "Print", onclick: () => this._print() });
     this._refreshButton = el("button", { textContent: "Refresh status", onclick: () => this._refresh() });
 
-    this._sheet = el("div", { className: "paper" }, this._canvas);
+    this._guide = el("div", { className: "guide" });
+    this._handle = el("div", { className: "handle", title: "Drag to resize" });
+    this._frame = el("div", {
+      className: "selection", tabIndex: 0, ariaLabel: "Selected item: drag or use the arrow keys to move",
+    }, this._handle);
+    this._stage = el("div", { className: "stage" }, this._canvas, this._guide, this._frame);
+    this._sheet = el("div", { className: "paper" }, this._stage);
+    this._pageControls = el("div", { className: "card page-settings" });
+    this._bindStage();
     this._paperControls = el("div", { className: "card paper-settings" });
 
     const output = el("div", { className: "column" },
@@ -276,7 +222,8 @@ class PhomemoT02Panel extends HTMLElement {
         el("div", { className: "row" },
           el("label", {}, "Copies", this._copies),
           el("label", {}, "Density", this._density),
-          el("label", {}, "Feed mm", this._feed),
+          el("label", {}, "Pre-feed mm", this._preFeed),
+          el("label", {}, "Post-feed mm", this._feed),
           el("span", { className: "spacer" }),
           this._printButton),
         this._message),
@@ -289,11 +236,12 @@ class PhomemoT02Panel extends HTMLElement {
     }, this._editor, output);
 
     this.shadowRoot.append(
-      el("style", { textContent: STYLE }),
+      el("style", { textContent: STYLE + EDITOR_STYLE }),
       el("header", {}, this._menu, el("h1", { textContent: "Sticker Printer" })),
       main);
 
     this._renderEditor();
+    this._renderPage();
     this._renderPaper();
     this._draw();
     this._loadPrinters(true);
@@ -342,65 +290,146 @@ class PhomemoT02Panel extends HTMLElement {
   }
 
   _renderEditor() {
-    const cards = this._blocks.map((block, index) => this._card(block, index));
+    const cards = this._items.map((item, index) => this._card(item, index));
     const file = el("input", {
       type: "file", accept: "image/*", multiple: true, hidden: true,
       onchange: () => { this._addFiles(file.files); file.value = ""; },
     });
     this._editor.replaceChildren(...cards,
       el("div", { className: "row add" },
-        el("button", { textContent: "Add text", onclick: () => { this._blocks.push(this._textBlock("Text")); this._changed(); } }),
+        el("button", {
+          textContent: "Add text",
+          onclick: () => this._add(this._textItem("Text")),
+        }),
         el("button", { textContent: "Add image", onclick: () => file.click() }),
-        file));
+        file),
+      this._pageControls);
   }
 
-  _card(block, index) {
-    const update = (key, value) => { block[key] = value; this._draw(); };
-    const number = (label, key, min, max) => el("label", {}, label, el("input", {
-      type: "number", min, max, value: block[key],
+  // A number box that applies values only while they are within range.
+  _number(label, target, key, low, high, changed, step = 1) {
+    return el("label", {}, label, el("input", {
+      type: "number", min: low, max: high, step, value: target[key],
       oninput: (e) => {
-        const v = Number(e.target.value);
-        if (e.target.value !== "" && v >= min && v <= max) update(key, v);
+        const value = Number(e.target.value);
+        if (e.target.value !== "" && value >= low && value <= high) {
+          target[key] = value;
+          changed();
+        }
       },
     }));
+  }
+
+  _choice(label, target, key, options, changed) {
+    const select = el("select", { onchange: (e) => { target[key] = e.target.value; changed(); } },
+      ...Object.entries(options).map(([value, text]) => el("option", { value, textContent: text })));
+    select.value = target[key];
+    return el("label", {}, label, select);
+  }
+
+  _card(item, index) {
+    const selected = item === this._selected;
+    const draw = () => this._draw();
+    const number = (label, key, low, high) => this._number(label, item, key, low, high, draw);
+    const slider = (label, key, low, high) => el("label", {}, label, el("input", {
+      type: "range", min: low, max: high, value: item[key],
+      oninput: (e) => { item[key] = Number(e.target.value); draw(); },
+    }));
     const check = (label, key) => el("label", {}, el("input", {
-      type: "checkbox", checked: block[key], onchange: (e) => update(key, e.target.checked),
+      type: "checkbox", checked: item[key],
+      onchange: (e) => { item[key] = e.target.checked; draw(); },
     }), label);
-    const choice = (label, key, values) => {
-      const select = el("select", { onchange: (e) => update(key, e.target.value) },
-        ...values.map((v) => el("option", { value: v, textContent: v })));
-      select.value = block[key];
-      return el("label", {}, label, select);
-    };
+    const button = (text, onclick, props = {}) => el("button", { textContent: text, onclick, ...props });
     const move = (delta) => {
-      const [item] = this._blocks.splice(index, 1);
-      this._blocks.splice(index + delta, 0, item);
+      this._items.splice(index, 1);
+      this._items.splice(index + delta, 0, item);
       this._changed();
     };
+    const row = (...children) => el("div", { className: "row" }, ...children);
 
-    const controls = block.type === "text"
-      ? [
-        el("textarea", { value: block.text, ariaLabel: "Text", oninput: (e) => update("text", e.target.value) }),
-        el("div", { className: "row" },
-          number("Size", "size", 12, 200), choice("Font", "font", FONTS),
-          choice("Align", "align", ["left", "center", "right"]),
+    const head = row(
+      el("span", { className: "title", textContent: item.type === "text" ? "Text" : item.name }),
+      el("span", { className: "spacer" }),
+      button("↑", () => move(-1), { title: "Move up", disabled: index === 0 }),
+      button("↓", () => move(1), { title: "Move down", disabled: index === this._items.length - 1 }),
+      button("Remove", () => {
+        this._items.splice(index, 1);
+        if (selected) this._selected = this._items[Math.min(index, this._items.length - 1)];
+        this._changed();
+      }));
+    const card = el("div", { className: `card item${selected ? " selected" : ""}` }, head);
+    if (!selected) {
+      card.onclick = (e) => { if (!e.target.closest("button")) this._select(item); };
+      card.append(button("Edit", () => this._select(item)));
+      return card;
+    }
+
+    const place = row(
+      number("Width %", "width", 5, 200), number("Angle °", "angle", -180, 180),
+      button("Centre", () => {
+        const box = this._boxes.find((b) => b.item === item);
+        item.x = Math.round((contentArea(this._page).width - box.width) / 2);
+        draw();
+      }),
+      button("Auto position", () => { item.x = item.y = null; draw(); }));
+
+    if (item.type === "text") {
+      const fonts = Object.fromEntries(Object.keys(FONTS).map((f) => [f, f]));
+      card.append(
+        el("textarea", { value: item.text, ariaLabel: "Text", oninput: (e) => { item.text = e.target.value; draw(); } }),
+        row(this._choice("Effect", item, "effect", TEXT_EFFECTS, draw), number("Size", "size", 12, 200)),
+        row(this._choice("Font", item, "font", fonts, draw),
+          this._choice("Align", item, "align", { left: "left", center: "center", right: "right" },
+            () => { item.x = null; draw(); }),
           check("Bold", "bold"), check("Italic", "italic")),
-      ]
-      : [
-        el("div", { className: "row" },
-          number("Width %", "scale", 5, 100), number("Brightness", "brightness", -100, 100),
-          check("Dither", "dither"),
-          el("button", { textContent: "Rotate", onclick: () => update("rotate", (block.rotate + 90) % 360) })),
-      ];
+        place);
+    } else {
+      card.append(
+        row(this._choice("Effect", item, "effect", IMAGE_EFFECTS, draw),
+          slider("Detail", "detail", 3, 16)),
+        row(slider("Brightness", "brightness", -100, 100), slider("Contrast", "contrast", -100, 100),
+          check("Invert", "invert")),
+        place,
+        row(button("Crop, draw, remove background…", () => this._editImage(item), { className: "primary" })));
+    }
+    return card;
+  }
 
-    return el("div", { className: "card" },
-      el("div", { className: "row" },
-        el("span", { className: "title", textContent: block.type === "text" ? "Text" : block.name }),
-        el("span", { className: "spacer" }),
-        el("button", { textContent: "↑", title: "Move up", disabled: index === 0, onclick: () => move(-1) }),
-        el("button", { textContent: "↓", title: "Move down", disabled: index === this._blocks.length - 1, onclick: () => move(1) }),
-        el("button", { textContent: "Remove", onclick: () => { this._blocks.splice(index, 1); this._changed(); } })),
-      ...controls);
+  async _editImage(item) {
+    const result = await openEditor(this.shadowRoot, item);
+    if (!result) return;
+    Object.assign(item, result);
+    this._draw();
+  }
+
+  _add(item) {
+    this._items.push(item);
+    this._selected = item;
+    this._changed();
+  }
+
+  _select(item) {
+    if (item === this._selected) return;
+    this._selected = item;
+    this._renderEditor();
+    this._showSelection();
+  }
+
+  _renderPage() {
+    const changed = () => {
+      try {
+        localStorage.setItem(PAGE_KEY, JSON.stringify(this._page));
+      } catch { /* the choice just will not be remembered */ }
+      this._draw();
+    };
+    const margin = (label, key) => this._number(label, this._page, key, ...PAGE_LIMITS[key], changed, 0.5);
+    this._pageControls.replaceChildren(
+      el("span", { className: "title", textContent: "Page" }),
+      el("div", { className: "row" }, el("span", { textContent: "Margins (mm)" }),
+        margin("Top", "top"), margin("Bottom", "bottom"), margin("Left", "left"), margin("Right", "right")),
+      el("div", { className: "row" }, margin("Length mm", "length"),
+        this._choice("Border", this._page, "border", BORDERS, changed)),
+      el("div", { className: "muted", textContent: "Length 0 fits the page to its contents." }));
   }
 
   _changed() {
@@ -417,8 +446,11 @@ class PhomemoT02Panel extends HTMLElement {
       try {
         await image.decode();
         if (!image.width || !image.height) throw new Error("empty image");
-        this._blocks.push({ type: "image", name: file.name, image, scale: 100, brightness: 0, dither: true, rotate: 0 });
-        this._changed();
+        const original = toWorkingCanvas(image);
+        this._add({
+          type: "image", name: file.name, original, source: original, base: original, effect: "dither",
+          width: 100, angle: 0, brightness: 0, contrast: 0, detail: 7, invert: false, x: null, y: null,
+        });
       } catch {
         this._say(`Cannot read ${file.name}`, true);
       } finally {
@@ -428,23 +460,110 @@ class PhomemoT02Panel extends HTMLElement {
   }
 
   _draw() {
-    const parts = this._blocks.map((b) => (b.type === "text" ? renderText(b) : renderImage(b)));
-    const total = parts.reduce((sum, part) => sum + part.height, 0);
-    this._rows = Math.min(MAX_ROWS, total);
-    this._canvas.width = WIDTH;
-    this._canvas.height = Math.max(1, this._rows);
-    const ctx = this._canvas.getContext("2d");
-    ctx.fillStyle = "#fff";
-    ctx.fillRect(0, 0, WIDTH, this._canvas.height);
-    let y = 0;
-    for (const part of parts) {
-      ctx.drawImage(part, 0, y);
-      y += part.height;
-    }
-    this._length.textContent = total > MAX_ROWS
-      ? `Too long: cut off at ${MAX_ROWS / DOTS_PER_MM} mm`
-      : `48 × ${Math.round(this._rows / DOTS_PER_MM)} mm`;
+    const { boxes, rows, cut } = composePage(this._canvas, this._items, this._page);
+    this._boxes = boxes;
+    this._rows = rows;
+    const mm = Math.round(this._canvas.height / DOTS_PER_MM);
+    this._length.textContent = cut ? `48 × ${mm} mm — some content is cut off` : `48 × ${mm} mm`;
+    this._showSelection();
     this._enable();
+  }
+
+  // Position the selection frame and margin guide over the preview.
+  _showSelection() {
+    const height = this._canvas.height;
+    const place = (node, x, y, w, h) => Object.assign(node.style, {
+      left: `${(x / WIDTH) * 100}%`, top: `${(y / height) * 100}%`,
+      width: `${(w / WIDTH) * 100}%`, height: `${(h / height) * 100}%`,
+    });
+    const box = this._boxes.find((b) => b.item === this._selected);
+    this._frame.hidden = this._guide.hidden = !box;
+    if (!box) return;
+    place(this._frame, box.x, box.y, box.width, box.height);
+    const area = contentArea(this._page);
+    const bottom = Math.round(this._page.bottom * DOTS_PER_MM);
+    place(this._guide, area.left, area.top, area.width, Math.max(0, height - area.top - bottom));
+  }
+
+  // Give every item a fixed position, so moving one leaves the others alone.
+  _pin() {
+    const area = contentArea(this._page);
+    for (const box of this._boxes) {
+      box.item.x = box.x - area.left;
+      box.item.y = box.y - area.top;
+    }
+  }
+
+  // Keep at least a corner of the item on the page.
+  _moveTo(item, x, y) {
+    const area = contentArea(this._page);
+    const box = this._boxes.find((b) => b.item === item);
+    item.x = Math.round(Math.max(16 - box.width - area.left, Math.min(WIDTH - 16 - area.left, x)));
+    item.y = Math.round(Math.max(16 - box.height - area.top, Math.min(MAX_ROWS - 16, y)));
+    this._draw();
+  }
+
+  _bindStage() {
+    let drag = null;
+    const dots = () => WIDTH / this._canvas.getBoundingClientRect().width;
+    const begin = (event, resize) => {
+      const item = this._selected;
+      const box = this._boxes.find((b) => b.item === item);
+      if (!box) return;
+      event.preventDefault();
+      event.stopPropagation();
+      this._stage.setPointerCapture(event.pointerId);
+      drag = {
+        item, resize, moved: false, scale: dots(), clientX: event.clientX, clientY: event.clientY,
+        x: box.x - contentArea(this._page).left, y: box.y - contentArea(this._page).top,
+        boxWidth: box.width, width: item.width, size: item.size,
+      };
+    };
+    this._handle.onpointerdown = (e) => begin(e, true);
+    this._frame.onpointerdown = (e) => begin(e, false);
+    this._canvas.onpointerdown = (e) => {
+      const rect = this._canvas.getBoundingClientRect();
+      const x = (e.clientX - rect.left) * dots();
+      const y = (e.clientY - rect.top) * dots();
+      const hit = [...this._boxes].reverse().find((b) =>
+        x >= b.x && x < b.x + b.width && y >= b.y && y < b.y + b.height);
+      if (!hit) return;
+      this._select(hit.item);
+      // A finger on an unselected item may be scrolling, so only select it.
+      if (e.pointerType === "mouse") begin(e, false);
+    };
+    this._stage.onpointermove = (event) => {
+      if (!drag) return;
+      const dx = (event.clientX - drag.clientX) * drag.scale;
+      const dy = (event.clientY - drag.clientY) * drag.scale;
+      if (!drag.moved && Math.hypot(dx, dy) < 3) return;
+      if (!drag.moved) this._pin();
+      drag.moved = true;
+      if (!drag.resize) {
+        this._moveTo(drag.item, drag.x + dx, drag.y + dy);
+        return;
+      }
+      const factor = Math.max(0.05, (drag.boxWidth + dx) / drag.boxWidth);
+      const clamp = (value, low, high) => Math.round(Math.max(low, Math.min(high, value)));
+      if (drag.item.type === "text") drag.item.size = clamp(drag.size * factor, 12, 200);
+      else drag.item.width = clamp(drag.width * factor, 5, 200);
+      this._draw();
+    };
+    const end = () => {
+      if (drag?.moved) this._renderEditor();
+      drag = null;
+    };
+    this._stage.onpointerup = end;
+    this._stage.onpointercancel = end;
+    this._frame.onkeydown = (event) => {
+      const step = event.shiftKey ? DOTS_PER_MM : 1;
+      const delta = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[event.key];
+      if (!delta) return;
+      event.preventDefault();
+      this._pin();
+      const item = this._selected;
+      this._moveTo(item, item.x + delta[0], item.y + delta[1]);
+    };
   }
 
   _enable() {
@@ -487,6 +606,7 @@ class PhomemoT02Panel extends HTMLElement {
     if (setDefaults) {
       this._density.value = printer.density;
       this._feed.value = printer.feed_mm;
+      this._preFeed.value = printer.pre_feed_mm;
     }
     const s = printer.status;
     const parts = [printer.name];
@@ -530,6 +650,7 @@ class PhomemoT02Panel extends HTMLElement {
       copies: clamp(this._copies, 1, 20),
       density: clamp(this._density, 1, 5),
       feed_mm: clamp(this._feed, 0, 50),
+      pre_feed_mm: clamp(this._preFeed, 0, 50),
     };
     this._run("Printing…", "Printed", () => this._hass.callWS(message));
   }

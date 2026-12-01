@@ -48,6 +48,7 @@ async def ws_printers(hass: HomeAssistant, connection, msg) -> None:
                 "status": asdict(data.printer.status),
                 "density": data.printer.density,
                 "feed_mm": data.printer.feed_mm,
+                "pre_feed_mm": data.printer.pre_feed_mm,
                 "ipp_url": f"ipp://{ip}:{data.ipp.port}{PATH}" if data.ipp else None,
             }
         )
@@ -72,6 +73,7 @@ async def ws_refresh(hass: HomeAssistant, connection, msg) -> None:
         vol.Optional("copies", default=1): vol.All(int, vol.Range(1, MAX_COPIES)),
         vol.Optional("density"): vol.All(int, vol.Range(1, 5)),
         vol.Optional("feed_mm"): vol.All(int, vol.Range(0, 50)),
+        vol.Optional("pre_feed_mm"): vol.All(int, vol.Range(0, 50)),
     }
 )
 @websocket_api.async_response
@@ -93,5 +95,6 @@ async def ws_print(hass: HomeAssistant, connection, msg) -> None:
         copies=msg["copies"],
         density=msg.get("density"),
         feed_mm=msg.get("feed_mm"),
+        pre_feed_mm=msg.get("pre_feed_mm"),
     )
     connection.send_result(msg["id"])
