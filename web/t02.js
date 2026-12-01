@@ -10,6 +10,10 @@ const WRITE = 0xff02;
 const CHUNK = 128;
 const COPY_GAP_MM = 2;
 const CONNECT_ATTEMPTS = 3;
+// How long to wait for the "finished" reply. Dense prints are slow: a T02 took
+// about 36 rows a second, so allow for less.
+const SLOWEST_ROWS_PER_SECOND = 25;
+const FINISH_MARGIN_MS = 5000;
 
 const QUERIES = [0x08, 0x11, 0x05, 0x07, 0x09].map((q) => new Uint8Array([0x1f, 0x11, q]));
 const LOW_BATTERY = { 0xa1: 10, 0xa2: 5, 0xa3: 3, 0xa4: 0 };
@@ -164,11 +168,15 @@ export class T02 {
       if (this.status.paper_out) throw new Error("The printer is out of paper");
       if (this.status.lid_open) throw new Error("The printer lid is open");
       const done = new Promise((resolve) => { this._complete = resolve; });
-      const started = Date.now();
       await this._write(char, job);
-      // Dropping the link early truncates the print.
-      const remaining = (all.length / BYTES_PER_ROW / 100) * 1000 - (Date.now() - started);
-      await Promise.race([done, sleep(Math.max(0, remaining) + 2000)]);
+      // The printer is still printing, and dropping the link cuts it short.
+      const longest = (all.length / BYTES_PER_ROW / SLOWEST_ROWS_PER_SECOND) * 1000;
+      let timer;
+      const timeout = new Promise((resolve) => {
+        timer = setTimeout(resolve, longest + FINISH_MARGIN_MS);
+      });
+      await Promise.race([done, timeout]);
+      clearTimeout(timer);
     });
   }
 }

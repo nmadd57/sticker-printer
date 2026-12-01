@@ -21,7 +21,10 @@ _LOGGER = logging.getLogger(__name__)
 MAX_CHUNK = 128
 CHUNK_DELAY = 0.02
 STATUS_WAIT = 1.0
-PRINT_ROWS_PER_SECOND = 100  # deliberately slower than the printhead
+# How long to wait for the "finished" reply. Dense prints are slow: a T02 took
+# about 36 rows a second, so allow for less.
+SLOWEST_ROWS_PER_SECOND = 25
+FINISH_MARGIN = 5.0
 COPY_GAP_MM = 2
 
 
@@ -162,15 +165,12 @@ class T02Printer:
                     if self.status.lid_open:
                         raise PrinterError("lid_open", name=self.name)
                     self._complete.clear()
-                    started = self.hass.loop.time()
                     await self._write(client, job)
-                    # Dropping the link early truncates the print.
-                    remaining = (
-                        row_count / PRINT_ROWS_PER_SECOND
-                        - (self.hass.loop.time() - started)
-                    )
+                    # The printer is still printing, and dropping the link
+                    # cuts it short.
+                    longest = row_count / SLOWEST_ROWS_PER_SECOND
                     try:
-                        async with asyncio.timeout(max(0, remaining) + 2):
+                        async with asyncio.timeout(longest + FINISH_MARGIN):
                             await self._complete.wait()
                     except TimeoutError:
                         pass
