@@ -79,7 +79,7 @@ export class T02 {
   // Must first be called from a click: the browser shows its device chooser.
   async choose() {
     if (!navigator.bluetooth) {
-      throw new Error("This browser has no Web Bluetooth. Use Chrome or Edge.");
+      throw new Error("Web Bluetooth is not available in this browser.");
     }
     this.device ??= await navigator.bluetooth.requestDevice({
       filters: [{ namePrefix: "T02" }, { namePrefix: "Mr.in" }, { services: [SERVICE] }],

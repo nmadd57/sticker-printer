@@ -11,7 +11,9 @@ A Home Assistant custom integration for the Phomemo T02 thermal printer.
 - **Automations**: `phomemo_t02.print_text`, `phomemo_t02.print_image`, a
   `notify` entity, battery/paper/lid entities and two buttons.
 
-**Status:** not yet tried with a physical printer or with real print clients.
+**Status:** the web app has printed to a real T02. The Home Assistant
+integration and its network printer have not been tried with real hardware or
+print clients.
 See [Testing](#testing).
 
 ## Web app without Home Assistant
@@ -19,6 +21,8 @@ See [Testing](#testing).
 `web/` is a static page that prints straight from the browser with Web
 Bluetooth, using the same editor as the panel. It needs Chrome or Edge on a
 computer or Android (not Firefox, Safari or iOS) and HTTPS or localhost.
+Brave has Web Bluetooth off until you enable it in `brave://flags`. On Linux,
+Chromium browsers may also need the "Experimental Web Platform features" flag.
 
 ```sh
 scripts/build-web.sh
@@ -26,7 +30,7 @@ python3 -m http.server -d _site 8000   # then open http://localhost:8000
 ```
 
 Hosted at <https://nmadd57.github.io/sticker-printer/>. Each push to `main`
-redeploys it through GitHub Actions. Not yet tried with a physical printer.
+redeploys it through GitHub Actions. It has printed to a real T02.
 
 ## Install
 
@@ -100,6 +104,12 @@ pytest
 
 Tests run inside Home Assistant with a simulated printer. Not covered: real
 Bluetooth, the panel in a browser, and CUPS, Apple, Android or Windows clients.
+
+## USB
+
+USB is not supported. On the one T02 tried, the USB port (a serial device,
+`4c4a:4155`) answered status requests, but none of the print sequences tried
+produced any output.
 
 ## Troubleshooting
 

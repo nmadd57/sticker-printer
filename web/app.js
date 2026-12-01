@@ -47,4 +47,12 @@ const panel = document.createElement("phomemo-t02-panel");
 panel.hass = backend;
 document.body.append(panel);
 
-if (!navigator.bluetooth) document.getElementById("unsupported").hidden = false;
+if (!navigator.bluetooth) {
+  const notice = document.getElementById("unsupported");
+  if (navigator.brave) {
+    notice.textContent = "Brave has Web Bluetooth turned off. Open brave://flags, "
+      + "search for Web Bluetooth, enable it and relaunch Brave. "
+      + "You can still design a sticker here.";
+  }
+  notice.hidden = false;
+}
