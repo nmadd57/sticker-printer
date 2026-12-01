@@ -30,7 +30,7 @@ scripts/build-web.sh
 python3 -m http.server -d _site 8000   # then open http://localhost:8000
 ```
 
-Hosted at <https://nmadd57.github.io/sticker-printer/>. Each push to `main`
+Hosted at <https://sticker.build/>. Each push to `main`
 redeploys it through GitHub Actions. It has printed to a real T02.
 
 ## Install

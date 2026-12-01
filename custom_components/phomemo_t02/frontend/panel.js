@@ -32,8 +32,8 @@ const STYLE = `
   .card:nth-of-type(4n+2) { --note: #ffd0e2; transform: rotate(.6deg); }
   .card:nth-of-type(4n+3) { --note: #c7e6fb; transform: rotate(-.3deg); }
   .card:nth-of-type(4n) { --note: #d5f1c6; transform: rotate(.4deg); }
-  .card.print { --note: #ffdcb8; transform: rotate(.4deg); }
-  .card.paper-settings { --note: #e3d7fc; transform: rotate(-.5deg); }
+  .card.print { --note: #8fb2d8; transform: rotate(.4deg); }
+  .card.paper-settings { --note: #8fb2d8; transform: rotate(-.5deg); }
   .title { font-size: 18px; font-weight: 700; overflow-wrap: anywhere; min-width: 0; }
   .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   label { display: flex; gap: 6px; align-items: center; font-size: 14px; }
@@ -68,6 +68,9 @@ const STYLE = `
   .muted.tag { color: #d9d6e6; }
   .tag:empty { display: none; }
   .error { color: #a4000f; font-weight: 700; }
+  /* Darker small text keeps its contrast on the blue notes. */
+  .card.print .muted, .card.paper-settings .muted { color: #1c2733; }
+  .card.print .muted.error { color: #6e000a; }
   code { user-select: all; word-break: break-all; }
 `;
 
