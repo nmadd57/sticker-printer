@@ -27,8 +27,11 @@ See [Testing](#testing).
   pixel art and ASCII art, with brightness, contrast and invert.
 - **Picture editing:** crop, rotate, flip, pen, line, arrow, box, oval, erase,
   restore and undo.
-- **Background removal:** clears areas of similar colour from the edges or from
-  where you click. It suits plain backgrounds; busy photos need hand erasing.
+- **Background removal:** an AI tool ([BEN3](https://github.com/PramaLLC/BEN3),
+  run in your browser, nothing is uploaded) finds the subject of a photo. The
+  first use downloads about 200 MB, which the browser keeps. It takes a few
+  seconds with WebGPU and around half a minute on a CPU. A colour-based tool
+  clears areas of similar colour for plain backgrounds.
 - **Printing:** copies, density, and blank feed before and after (1 mm each by
   default). The preview can show solid, clear, coloured or metallic paper.
 
@@ -144,6 +147,17 @@ The protocol facts come from community reverse engineering:
 [mzramna/phomemo-t02-linux](https://github.com/mzramna/phomemo-t02-linux) and
 [iraum/tagline](https://github.com/iraum/tagline).
 
+## Background removal model
+
+The AI background removal uses [BEN3](https://github.com/PramaLLC/BEN3) by Prama
+LLC (MIT licence, subject to third-party terms), converted to ONNX at 512 px
+with `scripts/export-ben3.py` and stored with 8-bit matrix weights. BEN3 is
+built on Meta's DINOv3, whose weights are inside the model file and are covered
+by the [DINOv3 License](https://ai.meta.com/resources/models-and-libraries/dinov3-license),
+included as `DINOV3-LICENSE.txt` beside the model. The model is attached to a
+release of this repository and added to the site when it is deployed.
+
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE). The BEN3 model file is covered by the licences
+above, not by this repository's licence.

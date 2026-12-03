@@ -23,6 +23,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: scripts/build-web.sh
+      - name: Add the background removal model
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p _site/models
+          gh release download models-v1 --repo "$GITHUB_REPOSITORY" --dir _site/models
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

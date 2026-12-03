@@ -291,6 +291,35 @@ export function openEditor(root, { source, base, original }) {
         : "Nothing matched. Try a higher Tolerance, or Remove colour.";
     }
 
+    // Remove the background with the BEN3 model. It is loaded on first use.
+    async function removeBackgroundSmart() {
+      const buttons = [...panel.querySelectorAll("button")];
+      const was = buttons.map((b) => b.disabled);
+      buttons.forEach((b) => { b.disabled = true; });
+      remember();
+      const undone = () => { history.pop(); };
+      try {
+        hint.textContent = "Loading the AI model…";
+        const { removeBackgroundAI } = await import("./segment.js");
+        const kept = await removeBackgroundAI(work, (stage, fraction) => {
+          hint.textContent = stage === "download"
+            ? `Downloading the AI model (first time only)… ${Math.round(fraction * 100)}%`
+            : stage === "run" ? "Finding the subject… this can take a while on a phone." : "Preparing…";
+        });
+        show();
+        hint.textContent = kept < 0.01
+          ? "The AI found no subject. Try Remove colour instead."
+          : "Background removed. Touch up with Erase or Restore.";
+      } catch (error) {
+        undone();
+        hint.textContent = `The AI tool could not run (${error?.message || error}). Try Remove colour instead.`;
+      } finally {
+        buttons.forEach((b, i) => { b.disabled = was[i]; });
+        undoButton.disabled = !history.length;
+        cropButton.disabled = !selection;
+      }
+    }
+
     const finish = (result) => {
       panel.remove();
       resolve(result);
@@ -300,7 +329,8 @@ export function openEditor(root, { source, base, original }) {
       el("div", { className: "bar" }, ...toolButtons, colourButton,
         el("label", {}, "Brush", size)),
       el("div", { className: "bar" },
-        button("Remove background", removeBackground, { className: "primary" }),
+        button("Remove background (AI)", removeBackgroundSmart, { className: "primary" }),
+        button("Remove background (colour)", removeBackground),
         el("label", {}, "Tolerance", tolerance),
         cropButton, button("Rotate", turn), button("Flip", flip), undoButton,
         button("Start over", () => transform(() => copy(original)))),
