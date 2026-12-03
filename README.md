@@ -156,14 +156,13 @@ The protocol facts come from community reverse engineering:
 The AI background removal is its own repository,
 [background-remove](https://github.com/nmadd57/background-remove), included here
 as a git submodule. Clone with `git clone --recurse-submodules`, or run
-`git submodule update --init` after cloning. It holds the model code, a
-self-hosted [HTTP API](https://github.com/nmadd57/background-remove#api) for
-scripts, the
-[sticker.build/background-remove](https://sticker.build/background-remove) page
-and the script that converts BEN3 ([Prama LLC](https://github.com/PramaLLC/BEN3))
-to ONNX. The converted model and its DINOv3 licence are attached to that
-repository's `models-v1` release; this repository's Pages deploy adds them to
-the site.
+`git submodule update --init` after cloning. It holds the model code, the
+[sticker.build/background-remove](https://sticker.build/background-remove) page,
+a [JavaScript API](https://github.com/nmadd57/background-remove#api) for other
+pages and scripts, and the script that converts BEN3
+([Prama LLC](https://github.com/PramaLLC/BEN3)) to ONNX. The converted model and
+its DINOv3 licence are attached to that repository's `models-v1` release; this
+repository's Pages deploy adds them to the site.
 
 ## License
 
