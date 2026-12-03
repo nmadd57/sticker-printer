@@ -32,6 +32,8 @@ See [Testing](#testing).
   first use downloads about 200 MB, which the browser keeps. It takes a few
   seconds with WebGPU and around half a minute on a CPU. A colour-based tool
   clears areas of similar colour for plain backgrounds.
+  [sticker.build/background-remove](https://sticker.build/background-remove)
+  does the same for any picture and downloads a transparent PNG.
 - **Printing:** copies, density, and blank feed before and after (1 mm each by
   default). The preview can show solid, clear, coloured or metallic paper.
 
