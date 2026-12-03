@@ -35,7 +35,8 @@ See [Testing](#testing).
   [sticker.build/background-remove](https://sticker.build/background-remove)
   does the same for any picture and downloads a transparent PNG. When a
   picture has several subjects it can pick automatically or let you click the
-  ones to keep.
+  ones to keep, and it has clean-up sliders and an erase and restore brush for
+  stray bits the AI misses.
 - **Printing:** copies, density, and blank feed before and after (1 mm each by
   default). The preview can show solid, clear, coloured or metallic paper.
 
