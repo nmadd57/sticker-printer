@@ -1,0 +1,3 @@
+[submodule "background-remove"]
+	path = background-remove
+	url = https://github.com/nmadd57/background-remove.git

@@ -151,17 +151,19 @@ The protocol facts come from community reverse engineering:
 [mzramna/phomemo-t02-linux](https://github.com/mzramna/phomemo-t02-linux) and
 [iraum/tagline](https://github.com/iraum/tagline).
 
-## Background removal model
+## Background removal
 
-The AI background removal uses [BEN3](https://github.com/PramaLLC/BEN3) by Prama
-LLC (MIT licence, subject to third-party terms), converted to ONNX at 512 px
-with `scripts/export-ben3.py` and stored with 8-bit matrix weights. BEN3 is
-built on Meta's DINOv3, whose weights are inside the model file and are covered
-by the [DINOv3 License](https://ai.meta.com/resources/models-and-libraries/dinov3-license),
-included as `DINOV3-LICENSE.txt` beside the model. The model is attached to a
-release of this repository and added to the site when it is deployed.
+The AI background removal is its own repository,
+[background-remove](https://github.com/nmadd57/background-remove), included here
+as a git submodule. Clone with `git clone --recurse-submodules`, or run
+`git submodule update --init` after cloning. It holds the model code, the
+[sticker.build/background-remove](https://sticker.build/background-remove) page
+and the script that converts BEN3 ([Prama LLC](https://github.com/PramaLLC/BEN3))
+to ONNX. The converted model and its DINOv3 licence are attached to that
+repository's `models-v1` release; this repository's Pages deploy adds them to
+the site.
 
 ## License
 
-MIT. See [LICENSE](LICENSE). The BEN3 model file is covered by the licences
-above, not by this repository's licence.
+MIT. See [LICENSE](LICENSE). The BEN3 model is covered by its own licences; see the
+background-remove repository.

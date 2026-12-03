@@ -47,6 +47,17 @@ export function toWorkingCanvas(image) {
   return canvas;
 }
 
+// The AI background removal lives in the background-remove submodule and is
+// published with the web app. A Home Assistant install does not include it, so
+// fall back to the copy on the web app's site.
+async function loadSegmenter() {
+  try {
+    return await import("./segment.js");
+  } catch {
+    return import("https://sticker.build/segment.js");
+  }
+}
+
 const el = (tag, props = {}, ...children) => {
   const node = Object.assign(document.createElement(tag), props);
   node.append(...children);
@@ -300,7 +311,7 @@ export function openEditor(root, { source, base, original }) {
       const undone = () => { history.pop(); };
       try {
         hint.textContent = "Loading the AI model…";
-        const { removeBackgroundAI } = await import("./segment.js");
+        const { removeBackgroundAI } = await loadSegmenter();
         const kept = await removeBackgroundAI(work, (stage, fraction) => {
           hint.textContent = stage === "download"
             ? `Downloading the AI model (first time only)… ${Math.round(fraction * 100)}%`
