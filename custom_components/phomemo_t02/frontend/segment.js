@@ -116,8 +116,8 @@ export function applyMask(canvas, mask, size = SIZE) {
   return kept / (canvas.width * canvas.height);
 }
 
-// Remove the background of `canvas` in place.
-export async function removeBackgroundAI(canvas, onProgress) {
+// Foreground probabilities (SIZE x SIZE, 0..1) for `canvas`.
+export async function predictMask(canvas, onProgress) {
   const { ort, session } = await loadModel(onProgress);
   onProgress?.("prepare", 0);
   const small = document.createElement("canvas");
@@ -130,6 +130,10 @@ export async function removeBackgroundAI(canvas, onProgress) {
   const input = new ort.Tensor("float32", toInput(ctx.getImageData(0, 0, SIZE, SIZE)), [1, 3, SIZE, SIZE]);
   onProgress?.("run", 0);
   const result = await session.run({ [session.inputNames[0]]: input });
-  const mask = result[session.outputNames[0]].data;
-  return applyMask(canvas, mask);
+  return Float32Array.from(result[session.outputNames[0]].data);
+}
+
+// Remove the background of `canvas` in place.
+export async function removeBackgroundAI(canvas, onProgress) {
+  return applyMask(canvas, await predictMask(canvas, onProgress));
 }

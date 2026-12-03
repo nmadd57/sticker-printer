@@ -33,7 +33,9 @@ See [Testing](#testing).
   seconds with WebGPU and around half a minute on a CPU. A colour-based tool
   clears areas of similar colour for plain backgrounds.
   [sticker.build/background-remove](https://sticker.build/background-remove)
-  does the same for any picture and downloads a transparent PNG.
+  does the same for any picture and downloads a transparent PNG. When a
+  picture has several subjects it can pick automatically or let you click the
+  ones to keep.
 - **Printing:** copies, density, and blank feed before and after (1 mm each by
   default). The preview can show solid, clear, coloured or metallic paper.
 
