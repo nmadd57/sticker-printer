@@ -6,6 +6,9 @@
 
 const ORT_URL = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.webgpu.min.mjs";
 const MODEL_URL = "https://sticker.build/models/ben3-512-int8.onnx";
+// Size of the file above once decoded. The server compresses it in transit, so
+// content-length is the compressed size and cannot be compared with this.
+const MODEL_BYTES = 198306188;
 const CACHE_NAME = "sticker-build-models";
 export const SIZE = 512;
 
@@ -15,13 +18,12 @@ export const modelUrl = () => globalThis.BEN3_MODEL_URL || MODEL_URL;
 
 // Fetch the model, reporting progress as a 0..1 fraction. Kept in the Cache API
 // so later visits do not download it again.
-async function download(url, onProgress) {
+async function download(url, onProgress, expected = 0) {
   const cache = "caches" in globalThis ? await caches.open(CACHE_NAME) : null;
   const hit = cache && (await cache.match(url));
   if (hit) return new Uint8Array(await hit.arrayBuffer());
   const response = await fetch(url);
   if (!response.ok) throw new Error(`Model download failed (${response.status})`);
-  const total = Number(response.headers.get("content-length")) || 0;
   const reader = response.body.getReader();
   const parts = [];
   let received = 0;
@@ -30,9 +32,9 @@ async function download(url, onProgress) {
     if (done) break;
     parts.push(value);
     received += value.length;
-    if (total) onProgress?.(received / total);
+    if (expected) onProgress?.(Math.min(1, received / expected));
   }
-  if (total && received !== total) throw new Error("Model download was cut short");
+  if (expected && received !== expected) throw new Error("Model download was cut short");
   const bytes = new Uint8Array(received);
   let at = 0;
   for (const part of parts) {
@@ -45,7 +47,7 @@ async function download(url, onProgress) {
 }
 
 async function createSession(onProgress) {
-  const [ort, bytes] = await Promise.all([import(ORT_URL), download(modelUrl(), onProgress)]);
+  const [ort, bytes] = await Promise.all([import(ORT_URL), download(modelUrl(), onProgress, globalThis.BEN3_MODEL_URL ? 0 : MODEL_BYTES)]);
   const orders = globalThis.BEN3_PROVIDERS ? [globalThis.BEN3_PROVIDERS] : [["webgpu", "wasm"], ["wasm"]];
   for (const providers of orders) {
     try {
