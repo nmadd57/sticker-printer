@@ -68,13 +68,17 @@ class AppTest {
     fun stop() = app.close()
 
     /** Run script on a tab's page and return its value as a string. */
-    private fun js(tab: Int, script: String): String {
+    private fun js(tab: Int, script: String): String =
+        ask(tab, script, 30) ?: throw AssertionError("No answer from the page")
+
+    /** Like js, but null if the page does not answer in time. */
+    private fun ask(tab: Int, script: String, seconds: Long): String? {
         val latch = CountDownLatch(1)
         var value = "null"
         app.onActivity { activity ->
             activity.page(tab).evaluateJavascript(script) { value = it; latch.countDown() }
         }
-        assertTrue("No answer from the page", latch.await(30, TimeUnit.SECONDS))
+        if (!latch.await(seconds, TimeUnit.SECONDS)) return null
         return JSONTokener(value).nextValue().toString()
     }
 
@@ -82,7 +86,11 @@ class AppTest {
         val deadline = System.currentTimeMillis() + seconds * 1000L
         var last = ""
         while (System.currentTimeMillis() < deadline) {
-            last = js(tab, "(() => { try { return String($script) } catch (e) { return 'error: ' + e.message } })()")
+            // The model runs on the page's own thread, which cannot answer
+            // while it is working, so wait up to the whole deadline.
+            val left = (deadline - System.currentTimeMillis()) / 1000 + 1
+            last = ask(tab, "(() => { try { return String($script) } catch (e) { return 'error: ' + e.message } })()", left)
+                ?: break
             if (last != "false" && last != "null" && last != "undefined" && last.isNotEmpty() && !last.startsWith("error:")) {
                 return last
             }
