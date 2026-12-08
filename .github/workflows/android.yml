@@ -78,7 +78,7 @@ jobs:
           disk-size: 6G
           emulator-options: -no-window -gpu swiftshader_indirect -no-audio -no-boot-anim -no-snapshot
           working-directory: android
-          script: ./gradlew connectedDebugAndroidTest || (adb logcat -d -s AppTest StickerWeb chromium AndroidRuntime | tail -100; exit 1)
+          script: ./gradlew connectedDebugAndroidTest || (adb logcat -d | grep -E 'AppTest|StickerWeb|chromium|lowmemorykiller|lmkd|Fatal signal|DEBUG  |tombstone|OutOfMemory|out of memory|sandboxed_process' | grep -v 'Refused to' | tail -150; adb shell head -5 /proc/meminfo; exit 1)
       # A run with no tests also "passes", so count them.
       - name: Check that the device tests really ran
         run: |
