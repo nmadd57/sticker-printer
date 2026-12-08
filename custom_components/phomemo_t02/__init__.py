@@ -12,7 +12,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 
-from . import discovery, panel, services, websocket
+from . import ai, discovery, panel, services, websocket
 from .const import (
     CONF_DENSITY,
     CONF_FEED_MM,
@@ -48,6 +48,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     services.async_register(hass)
     websocket.async_register(hass)
     await panel.async_register_static(hass)
+    await ai.async_register_static(hass)
     return True
 
 

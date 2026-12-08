@@ -12,7 +12,7 @@ from homeassistant.components.network import async_get_source_ip
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 
-from . import imaging
+from . import ai, imaging
 from .const import DOMAIN, MAX_COPIES
 from .ipp_server import PATH
 
@@ -24,6 +24,7 @@ def async_register(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_printers)
     websocket_api.async_register_command(hass, ws_refresh)
     websocket_api.async_register_command(hass, ws_print)
+    websocket_api.async_register_command(hass, ws_ai)
 
 
 def _entry(hass: HomeAssistant, entry_id: str):
@@ -98,3 +99,10 @@ async def ws_print(hass: HomeAssistant, connection, msg) -> None:
         pre_feed_mm=msg.get("pre_feed_mm"),
     )
     connection.send_result(msg["id"])
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/ai"})
+@websocket_api.async_response
+async def ws_ai(hass: HomeAssistant, connection, msg) -> None:
+    """Fetch the AI files if needed; the first time takes a while."""
+    connection.send_result(msg["id"], await ai.async_prepare(hass))

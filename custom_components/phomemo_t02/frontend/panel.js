@@ -411,7 +411,8 @@ class PhomemoT02Panel extends HTMLElement {
   }
 
   async _editImage(item) {
-    const result = await openEditor(this.shadowRoot, item);
+    const result = await openEditor(this.shadowRoot, item,
+      () => this._hass.callWS({ type: "phomemo_t02/ai" }));
     if (!result) return;
     Object.assign(item, result);
     this._draw();
