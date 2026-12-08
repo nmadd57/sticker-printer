@@ -2,7 +2,7 @@ name: Android app
 
 on:
   push:
-    branches: [main, android-app]
+    branches: [main]
     tags: ["android-v*"]
     paths:
       - "android/**"
@@ -156,6 +156,8 @@ jobs:
           - Signing certificate SHA-256: \`$(cat android/signing-cert.sha256)\`
           - File checksum: see SHA256SUMS.
           - Built by this repository: \`gh attestation verify sticker-printer-$APP_VERSION.apk --repo $GITHUB_REPOSITORY\`
+
+          **Background removal is slow and the screen does not respond while it works** (about 90 seconds on a test emulator). Wait for it to finish.
 
           The background remover downloads its model (about 200 MB) on first use. That model includes Meta's DINOv3, covered by the [DINOv3 License](https://sticker.build/models/DINOV3-LICENSE.txt). ONNX Runtime is included under the MIT licence.
           EOF

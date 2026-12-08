@@ -64,7 +64,8 @@ redeploys it through GitHub Actions. It has printed to a real T02.
 The [releases page](https://github.com/nmadd57/sticker-printer/releases) has a
 signed APK for Android 10 and newer. It is the same editor and background
 remover as the web app, packed into an app, with native Bluetooth. It has been
-tested on an emulator with a pretend printer, not yet with a real one.
+tested on an emulator with a pretend printer, not yet with a real one. The
+screen does not respond while the AI removes a background.
 
 Only the background remover uses the network, to download its model once.
 Signing certificate SHA-256: see [`android/signing-cert.sha256`](android/signing-cert.sha256).
