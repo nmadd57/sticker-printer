@@ -148,6 +148,7 @@ class AppTest {
     }
 
     /** Downloads the real model (about 200 MB) and runs it with the bundled runtime. */
+    // The script has no base address of its own, so the import is absolute.
     @Test
     fun theBackgroundIsRemovedOnTheDevice() {
         app.onActivity { it.show(1) }
@@ -155,7 +156,7 @@ class AppTest {
         js(
             1,
             """window.ai = ''; (async () => {
-               const { removeBackground } = await import('/api.js');
+               const { removeBackground } = await import('${Rules.ORIGIN}/api.js');
                const c = document.createElement('canvas'); c.width = c.height = 512;
                const g = c.getContext('2d'); g.fillStyle = '#e8e4da'; g.fillRect(0, 0, 512, 512);
                g.fillStyle = '#b3261e'; g.beginPath(); g.arc(256, 256, 130, 0, 7); g.fill();
