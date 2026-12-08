@@ -30,7 +30,11 @@ See [Testing](#testing).
 - **Background removal:** an AI tool ([BEN3](https://github.com/PramaLLC/BEN3),
   run in your browser, nothing is uploaded) finds the subject of a photo. The
   first use downloads about 200 MB, which the browser keeps. It takes a few
-  seconds with WebGPU and around half a minute on a CPU. A colour-based tool
+  seconds with WebGPU and around half a minute on a CPU. In Home Assistant the
+  server downloads the model (from GitHub) and its runtime (from the npm
+  registry) on first use, checks them, and
+  serves them to your browser itself (kept in `.cache/phomemo_t02`, outside
+  backups). The panel loads nothing from sticker.build. A colour-based tool
   clears areas of similar colour for plain backgrounds.
   [sticker.build/background-remove](https://sticker.build/background-remove)
   does the same for any picture and downloads a transparent PNG. When a

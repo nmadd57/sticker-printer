@@ -27,6 +27,8 @@ const backend = {
           pre_feed_mm: 1,
           ipp_url: null,
         }];
+      case "phomemo_t02/ai":
+        return null; // use the model and runtime that segment.js names
       case "phomemo_t02/refresh":
         return printer.refresh();
       case "phomemo_t02/print": {

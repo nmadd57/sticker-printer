@@ -47,15 +47,16 @@ export function toWorkingCanvas(image) {
   return canvas;
 }
 
-// The AI background removal lives in the background-remove submodule and is
-// published with the web app. A Home Assistant install does not include it, so
-// fall back to the copy on the web app's site.
-async function loadSegmenter() {
-  try {
-    return await import("./segment.js");
-  } catch {
-    return import("https://sticker.build/segment.js");
+// The AI background removal. `prepare` asks the host where its runtime and
+// model are: Home Assistant serves its own copies, the web app has none to name
+// and keeps the defaults.
+async function loadSegmenter(prepare) {
+  const files = await prepare?.();
+  if (files) {
+    globalThis.BEN3_ORT_URL = files.ort;
+    globalThis.BEN3_MODEL_URL = files.model;
   }
+  return import("./segment.js");
 }
 
 const el = (tag, props = {}, ...children) => {
@@ -66,7 +67,7 @@ const el = (tag, props = {}, ...children) => {
 
 // Resolves to { source, base } when saved, or null when cancelled. `base` is
 // the picture without drawings or erasing, used by the Restore brush.
-export function openEditor(root, { source, base, original }) {
+export function openEditor(root, { source, base, original }, prepareAI) {
   return new Promise((resolve) => {
     let work = copy(source);
     let clean = copy(base);
@@ -311,7 +312,7 @@ export function openEditor(root, { source, base, original }) {
       const undone = () => { history.pop(); };
       try {
         hint.textContent = "Loading the AI model…";
-        const { removeBackgroundAI } = await loadSegmenter();
+        const { removeBackgroundAI } = await loadSegmenter(prepareAI);
         const kept = await removeBackgroundAI(work, (stage, fraction) => {
           hint.textContent = stage === "download"
             ? `Downloading the AI model (first time only)… ${Math.round(fraction * 100)}%`
