@@ -55,6 +55,26 @@ python3 -m http.server -d _site 8000   # then open http://localhost:8000
 Hosted at <https://sticker.build/>. Each push to `main`
 redeploys it through GitHub Actions. It has printed to a real T02.
 
+## Android app
+
+The [releases page](https://github.com/nmadd57/sticker-printer/releases) has a
+signed APK for Android 10 and newer. It is the same editor and background
+remover as the web app, packed into an app, with native Bluetooth. It has been
+tested on an emulator with a pretend printer, not yet with a real one.
+
+Only the background remover uses the network, to download its model once.
+Signing certificate SHA-256: see [`android/signing-cert.sha256`](android/signing-cert.sha256).
+
+To build it (JDK 21 and the Android SDK):
+
+```sh
+git submodule update --init
+python3 scripts/build-android-assets.py
+cd android && ./gradlew assembleDebug
+```
+
+Pushing a tag such as `android-v1.0.1` tests, signs and publishes a release.
+
 ## Install
 
 Needs Home Assistant 2025.8 or newer (tested with 2026.10.4).

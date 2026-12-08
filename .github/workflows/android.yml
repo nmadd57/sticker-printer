@@ -1,0 +1,151 @@
+name: Android app
+
+on:
+  push:
+    branches: [main, android-app]
+    tags: ["android-v*"]
+    paths:
+      - "android/**"
+      - "web/**"
+      - "custom_components/phomemo_t02/frontend/**"
+      - "background-remove"
+      - "scripts/**"
+      - ".github/workflows/android.yml"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      # Also checks that gradle-wrapper.jar is a genuine Gradle one.
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - run: python3 scripts/build-android-assets.py
+      - name: Unit tests, lint and build
+        working-directory: android
+        run: ./gradlew testDebugUnitTest lintRelease assembleDebug
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: reports
+          path: android/app/build/reports
+
+  device-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - run: python3 scripts/build-android-assets.py
+      - name: Allow the emulator to use hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Build before the emulator starts
+        working-directory: android
+        run: ./gradlew assembleDebug assembleDebugAndroidTest
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          ram-size: 4096M
+          disk-size: 6G
+          emulator-options: -no-window -gpu swiftshader_indirect -no-audio -no-boot-anim -no-snapshot
+          working-directory: android
+          script: ./gradlew connectedDebugAndroidTest || (adb logcat -d -s AppTest StickerWeb chromium AndroidRuntime | tail -100; exit 1)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: device-test-reports
+          path: android/app/build/reports
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/android-v')
+    needs: [build, device-tests]
+    runs-on: ubuntu-latest
+    # Holds the signing key, and only tags named android-v* may use it.
+    environment: release
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      # No cache here: nothing from an earlier run goes into a signed build.
+      - uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - run: python3 scripts/build-android-assets.py
+      - name: Work out the version
+        run: |
+          version="${GITHUB_REF_NAME#android-v}"
+          [[ "$version" =~ ^[0-9]+\.[0-9]{1,2}\.[0-9]{1,2}$ ]] || { echo "Bad version: $version"; exit 1; }
+          echo "APP_VERSION=$version" >> "$GITHUB_ENV"
+      - name: Build and sign
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: sticker
+        run: |
+          export ANDROID_KEYSTORE="$RUNNER_TEMP/release.p12"
+          trap 'rm -f "$ANDROID_KEYSTORE"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$ANDROID_KEYSTORE"
+          cd android && ./gradlew --no-daemon --no-build-cache assembleRelease
+      - name: Check the signature
+        run: |
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          mkdir dist
+          apk="dist/sticker-printer-$APP_VERSION.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "$apk"
+          "$tools/apksigner" verify --verbose --print-certs "$apk" | tee signature.txt
+          grep -q "certificate SHA-256 digest: $(cat android/signing-cert.sha256)" signature.txt
+          if "$tools/aapt2" dump badging "$apk" | grep -q application-debuggable; then echo "Debuggable build"; exit 1; fi
+          (cd dist && sha256sum ./*.apk > SHA256SUMS)
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*.apk
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > notes.md <<EOF
+          Android app for the Phomemo T02, with the same editor and background remover as <https://sticker.build/>. Needs Android 10 or newer.
+
+          **Install:** download the APK on your phone and open it. Android will ask you to allow installing from your browser.
+
+          **Status:** tested on an emulator with a pretend printer. Not yet tested with a real printer or on a real phone.
+
+          **Check the download**
+          - Signing certificate SHA-256: \`$(cat android/signing-cert.sha256)\`
+          - File checksum: see SHA256SUMS.
+          - Built by this repository: \`gh attestation verify sticker-printer-$APP_VERSION.apk --repo $GITHUB_REPOSITORY\`
+
+          The background remover downloads its model (about 200 MB) on first use. That model includes Meta's DINOv3, covered by the [DINOv3 License](https://sticker.build/models/DINOV3-LICENSE.txt). ONNX Runtime is included under the MIT licence.
+          EOF
+          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "Sticker Printer for Android $APP_VERSION" --notes-file notes.md
