@@ -1,6 +1,9 @@
 .gradle/
-build/
+# Anchored: the Java package folder is also called "build".
+/build/
+/app/build/
 local.properties
 *.jks
 *.keystore
-app/src/main/assets/
+*.p12
+/app/src/main/assets/

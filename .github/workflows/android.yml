@@ -35,6 +35,11 @@ jobs:
       - name: Unit tests, lint and build
         working-directory: android
         run: ./gradlew testDebugUnitTest lintRelease assembleDebug
+      - name: Check that the unit tests really ran
+        run: |
+          ran=$(cat android/app/build/test-results/testDebugUnitTest/*.xml | grep -c '<testcase ')
+          echo "$ran tests ran"
+          [ "$ran" -ge 6 ]
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -74,6 +79,12 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-audio -no-boot-anim -no-snapshot
           working-directory: android
           script: ./gradlew connectedDebugAndroidTest || (adb logcat -d -s AppTest StickerWeb chromium AndroidRuntime | tail -100; exit 1)
+      # A run with no tests also "passes", so count them.
+      - name: Check that the device tests really ran
+        run: |
+          ran=$(cat android/app/build/outputs/androidTest-results/connected/debug/*.xml | grep -c '<testcase ')
+          echo "$ran tests ran"
+          [ "$ran" -ge 4 ]
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
